@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#05080c">
+  <meta name="theme-color" content="#000000">
   <title>ASCII Новий Рік 2027</title>
   <link rel="stylesheet" href="./css/base.css">
   <link rel="stylesheet" href="./css/modals.css">
@@ -35,10 +35,14 @@
       <div class="ascii-body-row">
         <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
         <div class="ascii-window-inner">
-          <p class="ascii-ornament" aria-hidden="true">* . * . [ 2026 -&gt; 2027 ] . * . *</p>
+          <pre class="ascii-mini-tree" aria-hidden="true">   .  *  .
+    ./|\.
+   ./*|*\.
+  * ~ | ~ *</pre>
+          <p class="ascii-ornament" aria-hidden="true">.~ * ~ [ 2026 -&gt; 2027 ] ~ * ~.</p>
           <h1 id="entry-modal-title" class="ascii-title">Хто завітав на свято?</h1>
           <p id="entry-modal-desc" class="ascii-subtitle">
-            Введи своє ім'я, щоб запустити новорічну ASCII-магію та відкрити святкове привітання.
+            Введи своє ім'я, щоб відкрити новорічне ASCII-привітання.
           </p>
         </div>
         <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
@@ -52,15 +56,15 @@
         <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
         <div class="ascii-window-inner">
           <form id="entry-form" class="ascii-form" novalidate>
-            <label for="visitor-name-input" class="ascii-label">&gt; Твоє ім'я:</label>
+            <label for="visitor-name-input" class="ascii-label">* Твоє ім'я:</label>
             <div id="entry-input-shell" class="ascii-input-shell">
-              <span class="ascii-input-bracket" aria-hidden="true">[</span>
+              <span class="ascii-input-sprig" aria-hidden="true">*~[</span>
               <input
                 id="visitor-name-input"
                 name="visitorName"
                 type="text"
                 class="ascii-input"
-                placeholder="Введи своє ім'я..."
+                placeholder="Наприклад: Влад, Ксюша..."
                 maxlength="40"
                 autocomplete="given-name"
                 autocapitalize="words"
@@ -69,7 +73,7 @@
                 required
                 aria-describedby="entry-error"
               >
-              <span class="ascii-input-bracket" aria-hidden="true">]</span>
+              <span class="ascii-input-sprig" aria-hidden="true">]~*</span>
             </div>
 
             <p id="entry-error" class="ascii-error" role="alert" hidden></p>

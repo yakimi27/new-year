@@ -29,19 +29,18 @@ export const UI_COPY_UK = Object.freeze({
 export const VISITOR_MAX_LENGTH = 40;
 
 export const PALETTE = Object.freeze([
-  "#05080c",
-  "#e6f4f1",
-  "#9ec5bd",
-  "#5d837c",
-  "#8b5a2b",
-  "#14532d",
-  "#22c55e",
-  "#4ee1c1",
-  "#fcd34d",
-  "#ef4444",
-  "#38bdf8",
-  "#a855f7",
-  "#ff2e93",
-  "#ff8a00",
-  "#ffffff"
+  "#000000",
+  "#d5dbd7",
+  "#8c9990",
+  "#58635c",
+  "#735032",
+  "#1e4629",
+  "#3e754c",
+  "#5c946b",
+  "#b39a69",
+  "#d8b973",
+  "#a84642",
+  "#b8ced9",
+  "#d49553",
+  "#f2f5f3"
 ]);
