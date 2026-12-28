@@ -24,7 +24,22 @@
   padding: 0;
 }
 
-html,
+html {
+  width: 100%;
+  min-height: 100%;
+  background-color: var(--bg-void);
+  overflow-x: clip;
+  overscroll-behavior-y: none;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 body {
   width: 100%;
   min-height: 100vh;
@@ -36,7 +51,6 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeSpeed;
-  overflow-x: hidden;
 }
 
 html.is-scroll-locked,
@@ -66,8 +80,10 @@ body.is-scroll-locked {
 }
 
 .stage-viewport {
+  position: -webkit-sticky;
   position: sticky;
   top: 0;
+  left: 0;
   width: 100%;
   height: 100vh;
   height: 100dvh;
@@ -80,7 +96,7 @@ body.is-scroll-locked {
   width: 100%;
   height: 100%;
   background-color: var(--bg-void);
-  touch-action: manipulation;
+  touch-action: pan-y;
 }
 
 .siri-edge-aura {

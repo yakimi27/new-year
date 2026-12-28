@@ -100,7 +100,13 @@ export class ScrollController {
       this.targetProgress = 0;
       return 0;
     }
-    const scrollOffset = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    const scrollingEl = document.scrollingElement || document.documentElement;
+    const scrollOffset = Math.max(
+      0,
+      window.scrollY ||
+        window.pageYOffset ||
+        (scrollingEl ? scrollingEl.scrollTop : 0)
+    );
     this.targetProgress = clampUnit(scrollOffset / this.maxScrollPx);
     return this.targetProgress;
   }
