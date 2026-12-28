@@ -20,16 +20,16 @@ Create the foundational static HTML5, CSS3, and modular Vanilla JS structure (`l
 
 ## Implementation Checklist
 
-- [ ] Build `index.html` with `<html lang="uk">`, mobile viewport (`width=device-width, initial-scale=1.0, viewport-fit=cover`), dark terminal background, sticky stage container (`#scroll-track` -> `#stage-viewport` -> `<canvas id="ascii-stage">`), Siri perimeter aura container (`#siri-edge-aura`), entry modal (`#entry-modal`), and gift wish modal (`#wish-modal`).
-- [ ] Style `css/base.css` and `css/modals.css` using system monospace stacks (`"JetBrains Mono", "Fira Code", "Cascadia Mono", "Courier New", monospace`), `100dvh` height with `100vh` fallback, zero external fonts/images, and pure-ASCII framed borders (`+---+`, `|   |`, `[ ПРОДОВЖИТИ ]`).
-- [ ] Write all entry modal copy in natural Ukrainian (for example: prompt asking the visitor's name, input placeholder, validation message if submitted empty, and submit button).
-- [ ] Implement `js/visitor.js` with case-insensitive, whitespace-trimmed, punctuation-stripped normalization and alias lookup returning `{ id, displayName, isPersonalized }`:
+- [x] Build `index.html` with `<html lang="uk">`, mobile viewport (`width=device-width, initial-scale=1.0, viewport-fit=cover`), dark terminal background, sticky stage container (`#scroll-track` -> `#stage-viewport` -> `<canvas id="ascii-stage">`), Siri perimeter aura container (`#siri-edge-aura`), entry modal (`#entry-modal`), and gift wish modal (`#wish-modal`).
+- [x] Style `css/base.css` and `css/modals.css` using system monospace stacks (`"JetBrains Mono", "Fira Code", "Cascadia Mono", "Courier New", monospace`), `100dvh` height with `100vh` fallback, zero external fonts/images, and pure-ASCII framed borders (`+---+`, `|   |`, `[ ПРОДОВЖИТИ ]`).
+- [x] Write all entry modal copy in natural Ukrainian (for example: prompt asking the visitor's name, input placeholder, validation message if submitted empty, and submit button).
+- [x] Implement `js/visitor.js` with case-insensitive, whitespace-trimmed, punctuation-stripped normalization and alias lookup returning `{ id, displayName, isPersonalized }`:
   - `vlad`: `влад`, `владислав`, `владик`, `владік`, `владос`, `владиславчик`, `vlad`, `vladyslav`, `vladislav`
   - `ksyusha`: `ксюша`, `ксенія`, `ксения`, `ксюня`, `ксюха`, `ксю`, `ксюшка`, `ксюшенька`, `ксенька`, `ksyusha`, `ksenia`, `kseniia`, `ksusha`
   - `dima`: `діма`, `дима`, `дмитро`, `дмитрий`, `дімон`, `димон`, `дімка`, `димка`, `димуля`, `дімас`, `димас`, `митя`, `dima`, `dmytro`, `dmitry`, `dmitriy`
   - `kirill`: `кирило`, `кирилл`, `кіріл`, `кирил`, `киря`, `кіря`, `кирюша`, `кирюха`, `кірюха`, `kirill`, `kyrylo`, `kiril`
   - `guest`: any other valid non-empty name (preserve sanitized user input via `textContent` for polite Ukrainian greeting).
-- [ ] Lock page scrolling (`overflow: hidden`) while `#entry-modal` is active, support `Enter` key submission and mobile virtual keyboard focus, and emit a clean callback/event when the visitor enters so the intro sequence starts immediately.
+- [x] Lock page scrolling (`overflow: hidden`) while `#entry-modal` is active, support `Enter` key submission and mobile virtual keyboard focus, and emit a clean callback/event when the visitor enters so the intro sequence starts immediately.
 
 ## Acceptance Criteria
 
