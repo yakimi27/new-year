@@ -56,7 +56,46 @@ export const COLOR_INDEX = Object.freeze({
   FROST_BRIGHT: 13
 });
 
-export const PALETTE = Object.freeze([
+export const MATERIAL_CONFIG = Object.freeze({
+  BASE_OFFSET: 14,
+  SHADE_STEPS: 12,
+  PINE: 0,
+  BARK: 1,
+  GARLAND: 2,
+  RED_ORNAMENT: 3,
+  AMBER_ORNAMENT: 4,
+  SILVER_ORNAMENT: 5,
+  STAR_GOLD: 6,
+  SNOW_SURFACE: 7
+});
+
+function toHexByte(channel) {
+  const clamped = Math.max(0, Math.min(255, Math.round(channel)));
+  return clamped.toString(16).padStart(2, "0");
+}
+
+function buildShadeRamp(stops) {
+  const steps = MATERIAL_CONFIG.SHADE_STEPS;
+  const out = [];
+  for (let i = 0; i < steps; i += 1) {
+    const t = i / (steps - 1);
+    let segIdx = 0;
+    while (segIdx < stops.length - 2 && t > stops[segIdx + 1][0]) {
+      segIdx += 1;
+    }
+    const left = stops[segIdx];
+    const right = stops[segIdx + 1];
+    const span = Math.max(1e-5, right[0] - left[0]);
+    const localT = Math.max(0, Math.min(1, (t - left[0]) / span));
+    const r = left[1] + (right[1] - left[1]) * localT;
+    const g = left[2] + (right[2] - left[2]) * localT;
+    const b = left[3] + (right[3] - left[3]) * localT;
+    out.push(`#${toHexByte(r)}${toHexByte(g)}${toHexByte(b)}`);
+  }
+  return out;
+}
+
+const BASE_PALETTE = [
   "#000000",
   "#d5dbd7",
   "#8c9990",
@@ -71,25 +110,96 @@ export const PALETTE = Object.freeze([
   "#b8ced9",
   "#d49553",
   "#f2f5f3"
+];
+
+const MATERIAL_RAMPS = [
+  buildShadeRamp([
+    [0.0, 9, 25, 14],
+    [0.36, 24, 68, 38],
+    [0.72, 58, 130, 80],
+    [0.9, 114, 182, 132],
+    [1.0, 184, 228, 194]
+  ]),
+  buildShadeRamp([
+    [0.0, 24, 15, 9],
+    [0.42, 74, 47, 27],
+    [0.78, 132, 89, 54],
+    [1.0, 196, 148, 99]
+  ]),
+  buildShadeRamp([
+    [0.0, 52, 36, 13],
+    [0.4, 138, 104, 44],
+    [0.76, 218, 182, 102],
+    [1.0, 250, 242, 214]
+  ]),
+  buildShadeRamp([
+    [0.0, 44, 10, 12],
+    [0.42, 128, 28, 30],
+    [0.78, 202, 58, 54],
+    [0.92, 236, 132, 124],
+    [1.0, 250, 220, 214]
+  ]),
+  buildShadeRamp([
+    [0.0, 48, 26, 10],
+    [0.42, 136, 78, 32],
+    [0.78, 216, 146, 74],
+    [1.0, 250, 232, 198]
+  ]),
+  buildShadeRamp([
+    [0.0, 26, 38, 46],
+    [0.42, 88, 116, 132],
+    [0.78, 174, 204, 219],
+    [1.0, 244, 250, 252]
+  ]),
+  buildShadeRamp([
+    [0.0, 68, 50, 18],
+    [0.38, 168, 134, 62],
+    [0.74, 232, 202, 124],
+    [1.0, 252, 249, 236]
+  ]),
+  buildShadeRamp([
+    [0.0, 40, 48, 46],
+    [0.42, 112, 126, 122],
+    [0.78, 196, 208, 204],
+    [1.0, 244, 248, 246]
+  ])
+];
+
+export const PALETTE = Object.freeze([
+  ...BASE_PALETTE,
+  ...MATERIAL_RAMPS.flat()
 ]);
+
+export function getMaterialColorIndex(materialId, luminance) {
+  const lum = luminance <= 0 ? 0 : luminance >= 1 ? 1 : luminance;
+  const step = Math.min(
+    MATERIAL_CONFIG.SHADE_STEPS - 1,
+    Math.floor(lum * MATERIAL_CONFIG.SHADE_STEPS)
+  );
+  return (
+    MATERIAL_CONFIG.BASE_OFFSET +
+    materialId * MATERIAL_CONFIG.SHADE_STEPS +
+    step
+  );
+}
 
 export const GRID_CONFIG = Object.freeze({
   ASCII_MIN_CODE: 32,
   ASCII_MAX_CODE: 126,
   SPACE_CODE: 32,
   MOBILE_BREAKPOINT: 600,
-  MOBILE_MIN_COLS: 48,
-  MOBILE_MAX_COLS: 64,
-  MOBILE_COL_DIVISOR: 6.8,
-  MOBILE_MIN_FONT_PX: 9.5,
-  MOBILE_MAX_FONT_PX: 14.5,
-  DESKTOP_MIN_COLS: 90,
-  DESKTOP_MAX_COLS: 150,
-  DESKTOP_COL_DIVISOR: 9.4,
-  DESKTOP_MIN_FONT_PX: 11,
-  DESKTOP_MAX_FONT_PX: 22,
-  MIN_TARGET_ROWS: 32,
-  LINE_HEIGHT_RATIO: 1.24,
+  MOBILE_MIN_COLS: 72,
+  MOBILE_MAX_COLS: 98,
+  MOBILE_COL_DIVISOR: 4.7,
+  MOBILE_MIN_FONT_PX: 7.5,
+  MOBILE_MAX_FONT_PX: 10.5,
+  DESKTOP_MIN_COLS: 132,
+  DESKTOP_MAX_COLS: 228,
+  DESKTOP_COL_DIVISOR: 6.4,
+  DESKTOP_MIN_FONT_PX: 8.5,
+  DESKTOP_MAX_FONT_PX: 13.5,
+  MIN_TARGET_ROWS: 62,
+  LINE_HEIGHT_RATIO: 1.18,
   MAX_DPR: 2,
   CLEAR_DEPTH: -10000,
   MAX_BANNER_LINES: 16,
@@ -97,17 +207,17 @@ export const GRID_CONFIG = Object.freeze({
 });
 
 export const SNOW_CONFIG = Object.freeze({
-  MAX_POOL_SIZE: 420,
-  MIN_ACTIVE_FLAKES: 56,
-  DENSITY_PER_CELL: 0.042,
-  BASE_WIND_COLS_PER_SEC: 0.42,
+  MAX_POOL_SIZE: 460,
+  MIN_ACTIVE_FLAKES: 72,
+  DENSITY_PER_CELL: 0.018,
+  BASE_WIND_COLS_PER_SEC: 0.65,
   REDUCED_MOTION_SPEED_SCALE: 0.45,
   FAR_DEPTH_LIMIT: 0.38,
   MID_DEPTH_LIMIT: 0.74,
-  MIN_FALL_SPEED: 2.3,
-  MAX_FALL_SPEED: 11.4,
-  MIN_SWAY_AMP: 0.35,
-  MAX_SWAY_AMP: 1.65,
+  MIN_FALL_SPEED: 3.6,
+  MAX_FALL_SPEED: 16.5,
+  MIN_SWAY_AMP: 0.45,
+  MAX_SWAY_AMP: 2.3,
   MIN_SWAY_FREQ: 0.75,
   MAX_SWAY_FREQ: 2.15,
   FAR_Z_MIN: -28,
@@ -125,7 +235,9 @@ export const INTRO_CONFIG = Object.freeze({
   REDUCED_MOTION_TIME_SCALE: 1.35,
   LARGE_DIGIT_MIN_COLS: 72,
   LARGE_DIGIT_MIN_ROWS: 34,
-  SINGLE_LINE_GREETING_MIN_COLS: 68,
+  DOUBLE_SCALE_DIGIT_MIN_COLS: 144,
+  DOUBLE_SCALE_DIGIT_MIN_ROWS: 56,
+  SINGLE_LINE_GREETING_MIN_COLS: 88,
   SCROLL_FADE_END: 0.14,
   Z_SHOCKWAVE: 42,
   Z_BORDER_RIPPLE: 48,
@@ -147,12 +259,16 @@ export const SCROLL_CONFIG = Object.freeze({
 });
 
 export const TREE_CONFIG = Object.freeze({
-  ROTATION_SPEED_RAD: 0.44,
-  REDUCED_MOTION_ROTATION_RAD: 0.18,
-  CAMERA_DISTANCE: 4.2,
-  PERSPECTIVE_STRENGTH: 0.52,
-  DEPTH_SCALE_Z: 16,
-  TIER_COUNT: 6,
+  ASCII_RAMP:
+    " .'`^\",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$",
+  ROTATION_SPEED_RAD: 0.42,
+  REDUCED_MOTION_ROTATION_RAD: 0.16,
+  CAMERA_PITCH: -0.22,
+  CAMERA_ROLL_AMP: 0.022,
+  CAMERA_DISTANCE: 4.85,
+  FOV_FACTOR: 0.94,
+  DEPTH_SCALE_Z: 14.5,
+  TIER_COUNT: 8,
   SNOW_ANGLE_SECTORS: 36,
   GIFT_COUNT: 3,
   TRUNK_START: 0.01,

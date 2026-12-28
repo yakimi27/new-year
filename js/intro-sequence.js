@@ -104,6 +104,32 @@ const LARGE_DIGIT_SET = Object.freeze({
   })
 });
 
+function expandDigitSet2x(baseSet) {
+  const expandedGlyphs = {};
+  for (const [digit, rows] of Object.entries(baseSet.glyphs)) {
+    const outRows = [];
+    for (let r = 0; r < rows.length; r += 1) {
+      const src = rows[r];
+      let wideRow = "";
+      for (let c = 0; c < src.length; c += 1) {
+        const ch = src[c];
+        wideRow += ch + ch;
+      }
+      outRows.push(wideRow);
+      outRows.push(wideRow);
+    }
+    expandedGlyphs[digit] = Object.freeze(outRows);
+  }
+  return Object.freeze({
+    width: baseSet.width * 2,
+    height: baseSet.height * 2,
+    gap: baseSet.gap * 2,
+    glyphs: Object.freeze(expandedGlyphs)
+  });
+}
+
+const XL_DIGIT_SET = expandDigitSet2x(LARGE_DIGIT_SET);
+
 const WAVE_DENSITY_CODES = new Uint16Array([46, 58, 126, 43, 42, 35, 64]);
 const REDUCED_WAVE_CODES = new Uint16Array([46, 58, 126, 43, 42]);
 const CHARGE_SPARK_CODES = new Uint16Array([35, 64, 42, 37, 43]);
@@ -114,7 +140,6 @@ const VERTICAL_BORDER_CODES = new Uint16Array([46, 58, 124, 43, 42]);
 const CODE_HASH = 35;
 const CODE_PLUS = 43;
 const CODE_STAR = 42;
-const CODE_TILDE = 126;
 
 const DIVIDER_RULE_WIDE = ". ~ * ~ + ========================================= + ~ * ~ .";
 const DIVIDER_RULE_MEDIUM = "* ~ + =========================== + ~ *";
@@ -231,6 +256,12 @@ export class IntroSequence {
   }
 
   selectDigitSet(cols, rows) {
+    if (
+      cols >= INTRO_CONFIG.DOUBLE_SCALE_DIGIT_MIN_COLS &&
+      rows >= INTRO_CONFIG.DOUBLE_SCALE_DIGIT_MIN_ROWS
+    ) {
+      return XL_DIGIT_SET;
+    }
     if (
       cols >= INTRO_CONFIG.LARGE_DIGIT_MIN_COLS &&
       rows >= INTRO_CONFIG.LARGE_DIGIT_MIN_ROWS
@@ -999,8 +1030,8 @@ export class IntroSequence {
 
     if (singleLine) {
       const textLen = UI_COPY_UK.BLAST_GREETING_FULL.length;
-      const maxFitScale = (cols * 0.84) / textLen;
-      const baseScale = clamp(Math.min(maxFitScale, 2.85), 1.35, 2.85);
+      const maxFitScale = (cols * 0.8) / textLen;
+      const baseScale = clamp(Math.min(maxFitScale, 4.6), 1.35, 4.6);
       const pulseScale =
         revealProgress < 1
           ? baseScale * lerp(0.94, 1.03, easeOutCubic(revealProgress))
@@ -1008,13 +1039,14 @@ export class IntroSequence {
 
       const centerRow = clamp(
         availableCenter - 0.5,
-        bannerBottomRow + 3.2,
-        rows - 6.5
+        bannerBottomRow + 3.6,
+        rows - 7.5
       );
-      const topRuleRow = Math.round(centerRow - 3.0);
-      const sublineRow = centerRow + 2.8;
+      const ruleOffset = clamp(baseScale * 1.05, 3.0, 4.6);
+      const topRuleRow = Math.round(centerRow - ruleOffset);
+      const sublineRow = centerRow + ruleOffset * 0.92;
       const bottomRuleRow = Math.round(
-        this.personalLine ? sublineRow + 2.3 : centerRow + 3.0
+        this.personalLine ? sublineRow + 2.6 : centerRow + ruleOffset
       );
 
       if (revealProgress > 0.3 && visibility > 0.35 && topRuleRow > bannerBottomRow) {
@@ -1040,7 +1072,7 @@ export class IntroSequence {
 
       if (this.personalLine && revealProgress > 0.52 && sublineRow < rows - 4) {
         const subAlpha = smoothstep(0.52, 0.95, revealProgress) * visibility;
-        const subScale = clamp((cols * 0.82) / Math.max(18, this.personalLine.length), 0.95, 1.24);
+        const subScale = clamp((cols * 0.65) / Math.max(18, this.personalLine.length), 1.05, 1.85);
         renderer.queueCenteredBannerLine(
           this.personalLine,
           sublineRow,
@@ -1065,21 +1097,21 @@ export class IntroSequence {
       UI_COPY_UK.BLAST_GREETING_LINE_1.length,
       UI_COPY_UK.BLAST_GREETING_LINE_2.length
     );
-    const maxMobileScale = (cols * 0.84) / longestLineLen;
-    const mobileScale = clamp(Math.min(maxMobileScale, 2.35), 1.35, 2.35);
-    const lineGap = clamp(mobileScale * 1.18, 2.1, 3.1);
+    const maxMobileScale = (cols * 0.82) / longestLineLen;
+    const mobileScale = clamp(Math.min(maxMobileScale, 3.5), 1.35, 3.5);
+    const lineGap = clamp(mobileScale * 1.18, 2.2, 4.2);
 
     const blockMidRow = clamp(
       availableCenter - 0.6,
-      bannerBottomRow + 4.2,
-      rows - 7.5
+      bannerBottomRow + 4.8,
+      rows - 8.5
     );
     const line1Row = blockMidRow - lineGap * 0.5;
     const line2Row = blockMidRow + lineGap * 0.5;
-    const topRuleRow = Math.round(line1Row - 2.6);
-    const sublineRow = line2Row + 2.6;
+    const topRuleRow = Math.round(line1Row - clamp(mobileScale * 0.95, 2.6, 3.8));
+    const sublineRow = line2Row + clamp(mobileScale * 0.95, 2.6, 3.8);
     const bottomRuleRow = Math.round(
-      this.personalLine ? sublineRow + 2.0 : line2Row + 2.7
+      this.personalLine ? sublineRow + 2.4 : line2Row + 3.0
     );
 
     if (revealProgress > 0.3 && visibility > 0.35 && topRuleRow > bannerBottomRow) {
@@ -1118,9 +1150,9 @@ export class IntroSequence {
     if (this.personalLine && revealProgress > 0.55 && sublineRow < rows - 3.5) {
       const subAlpha = smoothstep(0.55, 0.96, revealProgress) * visibility;
       const subScale = clamp(
-        (cols * 0.88) / Math.max(16, this.personalLine.length),
-        0.85,
-        1.12
+        (cols * 0.78) / Math.max(16, this.personalLine.length),
+        0.95,
+        1.55
       );
       renderer.queueCenteredBannerLine(
         this.personalLine,
@@ -1151,8 +1183,8 @@ export class IntroSequence {
       return;
     }
 
-    const row = renderer.rows - 2;
-    const isWide = renderer.cols >= 44;
+    const row = renderer.rows - 2.4;
+    const isWide = renderer.cols >= 52;
     const beat = this.reducedMotion
       ? 1
       : Math.sin(this.ambientTime * 3.1);
@@ -1167,31 +1199,15 @@ export class IntroSequence {
 
     const cueColor =
       beat > 0.35 ? COLOR_INDEX.GOLD_BRIGHT : COLOR_INDEX.FROST_PRIMARY;
+    const fontCss = Math.max(7.5, renderer.fontPxDevice / Math.max(1, renderer.dpr));
+    const cueScale = clamp(13.2 / fontCss, 1.0, 1.75);
 
-    renderer.writeCenteredText(
-      row,
+    renderer.queueCenteredBannerLine(
       cueText,
+      row,
       cueColor,
-      INTRO_CONFIG.Z_SCROLL_CUE
+      cueScale,
+      clamp(visibility, 0, 1)
     );
-
-    if (isWide && beat > 0.55 && renderer.rows >= 18) {
-      const flankColLeft = Math.floor((renderer.cols - cueText.length) * 0.5) - 2;
-      const flankColRight = flankColLeft + cueText.length + 3;
-      renderer.setCell(
-        flankColLeft,
-        row,
-        CODE_TILDE,
-        COLOR_INDEX.PINE_LIGHT,
-        INTRO_CONFIG.Z_SCROLL_CUE
-      );
-      renderer.setCell(
-        flankColRight,
-        row,
-        CODE_TILDE,
-        COLOR_INDEX.PINE_LIGHT,
-        INTRO_CONFIG.Z_SCROLL_CUE
-      );
-    }
   }
 }

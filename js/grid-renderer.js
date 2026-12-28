@@ -299,7 +299,7 @@ export class AsciiGridRenderer {
     slot.text = text;
     slot.row = row;
     slot.colorIndex = clamp(colorIndex, 1, PALETTE.length - 1);
-    slot.scale = clamp(scale, 0.5, 4);
+    slot.scale = clamp(scale, 0.5, 9);
     slot.alpha = clamp(alpha, 0, 1);
     this.bannerCount += 1;
   }
