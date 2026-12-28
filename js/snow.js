@@ -197,12 +197,14 @@ export class AsciiSnowfall {
         let collided = false;
 
         if (currRow >= 0 && currRow < rows) {
+          const flakeDepth = this.depth[i];
+          const flakeZ = this.zValue[i];
           if (prevRow >= 0 && currRow - prevRow > 1 && prevRow + 1 < rows) {
-            if (checkCollision(col, prevRow + 1, i, this.depth[i])) {
+            if (checkCollision(col, prevRow + 1, i, flakeDepth, flakeZ)) {
               collided = true;
             }
           }
-          if (!collided && checkCollision(col, currRow, i, this.depth[i])) {
+          if (!collided && checkCollision(col, currRow, i, flakeDepth, flakeZ)) {
             collided = true;
           }
         }

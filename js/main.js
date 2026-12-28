@@ -1,7 +1,9 @@
 import { DOM_IDS, EVENTS, FRAME_CONFIG, UI_COPY_UK } from "./config.js";
 import { AsciiGridRenderer } from "./grid-renderer.js";
 import { IntroSequence } from "./intro-sequence.js";
+import { ScrollController } from "./scroll-controller.js";
 import { AsciiSnowfall } from "./snow.js";
+import { AsciiTree3D } from "./tree-3d.js";
 import { hasValidVisitorLetters, resolveVisitorProfile } from "./visitor.js";
 
 const appState = {
@@ -13,7 +15,9 @@ const appState = {
   lastFrameTime: 0,
   gridRenderer: null,
   snowfall: null,
-  introSequence: null
+  introSequence: null,
+  scrollController: null,
+  tree3D: null
 };
 
 const visitorListeners = new Set();
@@ -43,8 +47,20 @@ export function getIntroSequence() {
   return appState.introSequence;
 }
 
+export function getScrollController() {
+  return appState.scrollController;
+}
+
+export function getTree3D() {
+  return appState.tree3D;
+}
+
 export function setPageScrollLocked(locked) {
   appState.isScrollLocked = Boolean(locked);
+  if (appState.scrollController) {
+    appState.scrollController.setLocked(appState.isScrollLocked);
+    return;
+  }
   const scrollTrack = document.getElementById(DOM_IDS.SCROLL_TRACK);
   document.documentElement.classList.toggle("is-scroll-locked", appState.isScrollLocked);
   document.body.classList.toggle("is-scroll-locked", appState.isScrollLocked);
@@ -53,42 +69,20 @@ export function setPageScrollLocked(locked) {
   }
 }
 
-function readNormalizedScrollProgress() {
-  if (appState.isScrollLocked) {
-    return 0;
-  }
-  const scrollTrack = document.getElementById(DOM_IDS.SCROLL_TRACK);
-  const viewportHeight = window.innerHeight || 1;
-  const trackHeight = scrollTrack
-    ? scrollTrack.offsetHeight || document.documentElement.scrollHeight
-    : document.documentElement.scrollHeight;
-  const maxScroll = Math.max(1, trackHeight - viewportHeight);
-  const rawProgress = (window.scrollY || window.pageYOffset || 0) / maxScroll;
-  if (rawProgress <= 0) {
-    return 0;
-  }
-  if (rawProgress >= 1) {
-    return 1;
-  }
-  return rawProgress;
-}
-
-function syncScrollProgressToScene() {
-  if (!appState.introSequence) {
-    return;
-  }
-  appState.introSequence.setScrollProgress(readNormalizedScrollProgress());
-}
-
 function renderSceneFrame() {
   const renderer = appState.gridRenderer;
   const snowfall = appState.snowfall;
   const intro = appState.introSequence;
+  const tree = appState.tree3D;
   if (!renderer) {
     return;
   }
+
   renderer.clear();
   if (appState.isSceneActive) {
+    if (tree) {
+      tree.render(renderer);
+    }
     if (snowfall) {
       snowfall.render(renderer);
     }
@@ -112,14 +106,24 @@ function stepAnimationFrame(timestamp) {
   }
   appState.lastFrameTime = timestamp;
 
-  syncScrollProgressToScene();
+  const scrollProgress = appState.scrollController
+    ? appState.scrollController.update(dt)
+    : 0;
 
+  if (appState.introSequence) {
+    appState.introSequence.setScrollProgress(scrollProgress);
+  }
+  if (appState.tree3D) {
+    appState.tree3D.setScrollProgress(scrollProgress);
+    appState.tree3D.update(dt);
+  }
   if (appState.snowfall) {
     appState.snowfall.update(dt);
   }
   if (appState.introSequence) {
     appState.introSequence.update(dt);
   }
+
   renderSceneFrame();
 
   appState.rafId = window.requestAnimationFrame(stepAnimationFrame);
@@ -146,6 +150,9 @@ function handleViewportResize() {
   const renderer = appState.gridRenderer;
   if (!renderer) {
     return;
+  }
+  if (appState.scrollController) {
+    appState.scrollController.refreshMetrics();
   }
   const didResize = renderer.resize();
   if (!didResize) {
@@ -181,6 +188,12 @@ function bindMotionAndVisibilityWatchers() {
       if (appState.introSequence) {
         appState.introSequence.setReducedMotion(reduced);
       }
+      if (appState.scrollController) {
+        appState.scrollController.setReducedMotion(reduced);
+      }
+      if (appState.tree3D) {
+        appState.tree3D.setReducedMotion(reduced);
+      }
     };
     syncMotionPreference();
     if (typeof motionQuery.addEventListener === "function") {
@@ -192,13 +205,18 @@ function bindMotionAndVisibilityWatchers() {
 function initAsciiEngine() {
   const canvasEl = document.getElementById(DOM_IDS.ASCII_STAGE);
   const stageViewportEl = document.getElementById(DOM_IDS.STAGE_VIEWPORT);
+  const scrollTrackEl = document.getElementById(DOM_IDS.SCROLL_TRACK);
   const auraEl = document.getElementById(DOM_IDS.SIRI_EDGE_AURA);
   if (!canvasEl) {
     return;
   }
 
+  const scrollController = new ScrollController({
+    scrollTrackElement: scrollTrackEl
+  });
   const renderer = new AsciiGridRenderer(canvasEl, stageViewportEl);
-  const snowfall = new AsciiSnowfall();
+  const tree3D = new AsciiTree3D();
+  const snowfall = new AsciiSnowfall(tree3D.handleSnowflakeCollision);
   snowfall.syncGridSize(renderer.cols, renderer.rows);
 
   const introSequence = new IntroSequence({
@@ -206,13 +224,14 @@ function initAsciiEngine() {
     onScrollUnlock: handleIntroScrollUnlock
   });
 
+  appState.scrollController = scrollController;
   appState.gridRenderer = renderer;
+  appState.tree3D = tree3D;
   appState.snowfall = snowfall;
   appState.introSequence = introSequence;
 
   bindMotionAndVisibilityWatchers();
 
-  window.addEventListener("scroll", syncScrollProgressToScene, { passive: true });
   window.addEventListener("resize", handleViewportResize, { passive: true });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", handleViewportResize, { passive: true });
@@ -361,6 +380,9 @@ function initEntryModal() {
     appState.visitor = visitorProfile;
     closeEntryModal(modalEl, inputEl);
     hideStageStatusBadge();
+    if (appState.tree3D) {
+      appState.tree3D.resetSnowAccumulation();
+    }
     if (appState.introSequence) {
       appState.introSequence.start(visitorProfile);
     }
