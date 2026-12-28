@@ -20,7 +20,7 @@ The scene requires simultaneous animation of falling ASCII snow, a `2026` -> `20
 
 1. **Primary Scene Stage (`<canvas id="ascii-stage">`)**:
    - Discrete character grid of `cols x rows` derived from `window.innerWidth`, `window.innerHeight` (`100dvh`), and measured monospace character cell metrics (`cellWidth`, `cellHeight`).
-   - **Pre-Rendered Glyph Atlas**: On startup (and font-size change), render every allowed printable ASCII character (`0x20`–`0x7E`) across the fixed project color palette (snow white, trunk brown, dark/light pine green, ornament red/gold/cyan/magenta, gift ribbon colors, Siri neon hues) onto an offscreen canvas cache. Each frame blits changed or active cells with `ctx.drawImage(...)` (or batched color-grouped `fillText` fallback for Ukrainian Cyrillic banner overlays), eliminating per-frame font rasterization overhead.
+   - **Pre-Rendered Glyph Atlas**: On startup (and font-size change), render every allowed printable ASCII character (`0x20`–`0x7E`) across the fixed project color palette (pure `#000000` background, soft frost white, muted snow gray, trunk brown, muted/deep pine greens, warm champagne gold, muted cranberry red, soft ice silver, warm amber — **strictly zero purple/violet/magenta hues**) onto an offscreen canvas cache. Each frame blits changed or active cells with `ctx.drawImage(...)` (or batched color-grouped `fillText` fallback for Ukrainian Cyrillic banner overlays), eliminating per-frame font rasterization overhead.
    - **Zero-Allocation Frame Buffers**:
      - `charBuffer` (`Uint16Array`): character code per cell
      - `colorBuffer` (`Uint8Array`): palette index per cell
@@ -32,19 +32,17 @@ The scene requires simultaneous animation of falling ASCII snow, a `2026` -> `20
 
 ---
 
-## 2. iOS 27 Siri Shockwave & Perimeter Aura Strategy
+## 2. iOS 27 Siri Shockwave & Perimeter Aura Strategy (No Purple Gradients)
 
-In modern Apple Intelligence / iOS 27 Siri motion design, activation combines a **radial refractive shockwave burst** with a **fluid iridescent ribbon / liquid-glass glow** dancing along the screen edges (shifting through magenta `#ff2e93`, violet `#a855f7`, cyan `#38bdf8`, warm amber `#ff8a00`, and crisp white `#ffffff`).
-
-To keep this 100% faithful to the ASCII aesthetic while maintaining 60 FPS on mobile GPUs:
+In modern Apple Intelligence / iOS 27 Siri motion design, activation combines a **radial shockwave burst** with a **fluid perimeter light wave** sweeping along the screen edges. To match the project's strict visual style (**pure `#000000` black background, strictly zero purple/violet/magenta gradients**), the motion dynamics of Siri are rendered exclusively in a **warm winter New Year palette** (frost white `#f2f5f3`, warm champagne gold `#d8b973`, soft ice silver `#b8ced9`, warm candle amber `#d49553`, and evergreen `#548262`):
 
 1. **Canvas ASCII Radial Shockwave**:
-   - Triggered at the exact coordinate where `6` in `2026` morphs into `7`.
-   - Expanding ring wave `r(t)` with spring/ease-out velocity modulates grid cells along the wavefront using high-energy ASCII density ramps (`@` -> `#` -> `*` -> `+` -> `:` -> `.`) tinted in cycling Siri palette indices.
+   - Triggered at the exact coordinate where `6` in `2026` morphs into `7` against the `#000000` void.
+   - Expanding ring wave `r(t)` with spring/ease-out velocity modulates grid cells along the wavefront using high-energy ASCII density ramps (`@` -> `#` -> `*` -> `+` -> `:` -> `.`) tinted in frost white, champagne gold, warm amber, and ice silver.
    - As the shockwave crosses the screen center, the full-screen Ukrainian greeting `"Вітаю з новим роком!"` resolves cleanly in bold ASCII/monospace display typography.
 2. **GPU-Composited Perimeter Aura (`#siri-edge-aura`)**:
-   - A fixed `inset: 0; pointer-events: none` CSS overlay masked to the outer viewport border (plus an ASCII border shimmer ring on the outermost 1–2 grid cells).
-   - Uses **only** compositor-friendly properties (`opacity` and `transform: rotate(...) scale(...)` on a pre-blurred gradient layer inside an `overflow: hidden` border mask) — avoiding per-frame `filter: blur()` recalculation that stalls mobile Safari GPUs.
+   - A fixed `inset: 0; pointer-events: none` CSS overlay masked to the outer viewport border (plus an ASCII border shimmer ring on the outermost 1–2 grid cells), utilizing only non-purple festive winter light tones (gold/frost-white/amber/pine shimmer — never purple or neon pink).
+   - Uses **only** compositor-friendly properties (`opacity` and `transform`) — avoiding per-frame `filter: blur()` recalculation that stalls mobile Safari GPUs.
 
 ---
 

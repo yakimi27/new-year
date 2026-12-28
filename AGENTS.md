@@ -20,12 +20,16 @@ These rules are always active for every agent working in this repository. Follow
 - Do **not** add `package.json`, build steps, TypeScript, Tailwind, Three.js, GSAP, or WebGL shaders.
 - Every asset must work directly when served as static files.
 
-## 3. Pure ASCII Visual Identity
+## 3. Pure ASCII Visual Identity & Color Direction
 
 - All visual elements on the website must be rendered strictly in ASCII style:
   - Printable 7-bit ASCII glyphs (`0x20`–`0x7E`) for art, borders, snow, digits (`2026` -> `2027`), rotating 3D Christmas tree, trunk, needle tiers, garlands, ornaments, star, gifts, buttons, and modal frames (`+`, `-`, `=`, `|`, `/`, `\`, `*`, `#`, `@`, `o`, `~`, `.`, `:`, `^`, `[`, `]`).
   - Do **not** use raster images (`.png`, `.jpg`, `.webp`, `.gif`), `.svg` icons, icon fonts, or Unicode emojis (`🎄`, `🎁`, `❄️`).
-  - CSS effects (monospace color palettes, `text-shadow`, and the GPU-composited Siri shockwave/perimeter edge aura during the `2026` -> `2027` blast) must enhance the ASCII grid without introducing non-ASCII shapes or UI chrome.
+- **Strict Color & Styling Rules**:
+  - **Pure Black Background**: All page, viewport, stage, and canvas backgrounds must be pure pitch black (`#000000`). Do **not** use tinted dark-blue/slate backgrounds or radial/linear background gradients on the canvas or page.
+  - **Zero Purple / Violet Gradients**: Never use purple, violet, magenta, indigo, or neon synthwave/cyberpunk gradients anywhere in CSS or canvas palettes (including the Siri shockwave/perimeter effect, which must use festive New Year light tones such as frost white, warm champagne gold, muted ice silver, pine green, and warm garland amber on `#000000`).
+  - **Understated Festive Entry Prompt**: The initial visitor name modal and input field must have a cozy New Year ASCII theme (pine sprigs, subtle garland/snow ASCII motifs, muted evergreen, soft warm candlelight gold, calm off-white text) with **restraint and low brightness** — no harsh neon glow, no glaring borders, and no oversaturated colors.
+  - CSS effects must enhance the ASCII grid without introducing non-ASCII shapes or UI chrome.
 
 ## 4. Language Policy
 

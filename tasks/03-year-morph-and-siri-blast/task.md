@@ -24,9 +24,9 @@ Create the cinematic post-entry ASCII intro sequence: `2026` materializes amidst
   1. **Snow Prelude (`~1.0s`)**: ASCII snow falls smoothly into the dark terminal sky.
   2. **`2026` Reveal (`~1.4s`)**: Large centered ASCII `2026` fades/types onto the character grid.
   3. **`6 -> 7` Charge & Morph (`~0.8s`)**: The digit `6` glitches/compresses through high-density ASCII sparks (`#`, `@`, `*`, `%`) and snaps into a glowing `7` (`2027`).
-  4. **iOS 27 Siri Shockwave & Perimeter Aura (`~2.2s`)**:
-     - Emit an expanding radial shockwave from the `7` glyph across the entire `(cols x rows)` grid using Siri chromatic hues (magenta `#ff2e93`, violet `#a855f7`, cyan `#38bdf8`, warm orange `#ff8a00`, pure white `#ffffff`) and ASCII wave density glyphs (`@`, `#`, `*`, `+`, `:`, `.`) plus an animated ASCII border ripple along the outermost viewport cells.
-     - Synchronize `#siri-edge-aura` in `css/siri-aura.css` using GPU-only `transform` and `opacity` animations on a masked multi-color refractive border ribbon wrapping all four edges of the viewport.
+  4. **iOS 27 Siri Shockwave & Perimeter Aura (`~2.2s`, Pure Black + Zero Purple Gradients)**:
+     - Emit an expanding radial shockwave from the `7` glyph across the entire `(cols x rows)` grid against pure `#000000` black using **non-purple festive winter light hues** (frost white `#f2f5f3`, warm champagne gold `#d8b973`, soft ice silver `#b8ced9`, warm candle amber `#d49553`, pine green `#548262` — **never purple, violet, or neon magenta**) and ASCII wave density glyphs (`@`, `#`, `*`, `+`, `:`, `.`) plus an animated ASCII border ripple along the outermost viewport cells.
+     - Synchronize `#siri-edge-aura` in `css/siri-aura.css` using GPU-only `transform` and `opacity` animations on a masked warm-gold / frost-white / amber perimeter border shimmer wrapping all four edges of the `#000000` viewport (strictly zero purple gradients).
   5. **Full-Screen Greeting Reveal**: At peak blast expansion, materialize `"Вітаю з новим роком!"` boldly across the full screen (auto-fitting single or multi-line layout on narrow mobile screens, optionally accompanied by a personalized sub-line or smoothly holding center stage).
   6. **Scroll Unlock**: Once the blast settles into a soft ambient shimmer, unlock `#scroll-track` (`height: 450dvh`) and display an unobtrusive ASCII Ukrainian scroll cue at the bottom (e.g., `[ v ГОРТАЙ ВНИЗ v ]`).
 

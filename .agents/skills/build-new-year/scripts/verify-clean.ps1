@@ -47,12 +47,18 @@ foreach ($file in $codeFiles) {
         if ($content -match 'https?://') {
             $failures.Add("External URL detected in $($file.FullName)")
         }
+        if ($content -imatch '\b(purple|violet|magenta|indigo|blueviolet|darkviolet|mediumpurple|rebeccapurple)\b|#(a855f7|9333ea|7c3aed|8b5cf6|c084fc|ff2e93|d946ef|ec4899)\b') {
+            $failures.Add("Forbidden purple/violet/magenta color detected in $($file.FullName)")
+        }
     }
 
     if ($ext -in @(".js", ".mjs")) {
         $stripped = [regex]::Replace($content, '("(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*''|`(?:\\.|[^`\\])*`)', '""')
         if ($stripped -match '//' -or $stripped -match '/\*') {
             $failures.Add("JS comment detected in $($file.FullName)")
+        }
+        if ($content -imatch '#(a855f7|9333ea|7c3aed|8b5cf6|c084fc|ff2e93|d946ef|ec4899)\b') {
+            $failures.Add("Forbidden purple/violet/magenta color token detected in $($file.FullName)")
         }
     }
 }
