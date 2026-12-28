@@ -1,10 +1,17 @@
-import { DOM_IDS, EVENTS, UI_COPY_UK } from "./config.js";
+import { DOM_IDS, EVENTS, FRAME_CONFIG, UI_COPY_UK } from "./config.js";
+import { AsciiGridRenderer } from "./grid-renderer.js";
+import { AsciiSnowfall } from "./snow.js";
 import { hasValidVisitorLetters, resolveVisitorProfile } from "./visitor.js";
 
 const appState = {
   visitor: null,
   isEntryOpen: true,
-  isScrollLocked: true
+  isScrollLocked: true,
+  isSceneActive: false,
+  rafId: 0,
+  lastFrameTime: 0,
+  gridRenderer: null,
+  snowfall: null
 };
 
 const visitorListeners = new Set();
@@ -22,6 +29,14 @@ export function getActiveVisitor() {
   return appState.visitor;
 }
 
+export function getGridRenderer() {
+  return appState.gridRenderer;
+}
+
+export function getSnowfall() {
+  return appState.snowfall;
+}
+
 export function setPageScrollLocked(locked) {
   appState.isScrollLocked = Boolean(locked);
   const scrollTrack = document.getElementById(DOM_IDS.SCROLL_TRACK);
@@ -30,6 +45,123 @@ export function setPageScrollLocked(locked) {
   if (scrollTrack) {
     scrollTrack.classList.toggle("is-locked", appState.isScrollLocked);
   }
+}
+
+function renderSceneFrame() {
+  const renderer = appState.gridRenderer;
+  const snowfall = appState.snowfall;
+  if (!renderer) {
+    return;
+  }
+  renderer.clear();
+  if (appState.isSceneActive && snowfall) {
+    snowfall.render(renderer);
+  }
+  renderer.render();
+}
+
+function stepAnimationFrame(timestamp) {
+  appState.rafId = 0;
+  if (!appState.isSceneActive || document.hidden) {
+    return;
+  }
+
+  let dt = FRAME_CONFIG.INITIAL_DELTA_SECONDS;
+  if (appState.lastFrameTime > 0) {
+    const elapsedSeconds = Math.max(0, (timestamp - appState.lastFrameTime) * 0.001);
+    dt = Math.min(elapsedSeconds, FRAME_CONFIG.MAX_DELTA_SECONDS);
+  }
+  appState.lastFrameTime = timestamp;
+
+  if (appState.snowfall) {
+    appState.snowfall.update(dt);
+  }
+  renderSceneFrame();
+
+  appState.rafId = window.requestAnimationFrame(stepAnimationFrame);
+}
+
+function startSceneLoop() {
+  appState.isSceneActive = true;
+  if (document.hidden || appState.rafId !== 0) {
+    return;
+  }
+  appState.lastFrameTime = 0;
+  appState.rafId = window.requestAnimationFrame(stepAnimationFrame);
+}
+
+function pauseSceneLoop() {
+  if (appState.rafId !== 0) {
+    window.cancelAnimationFrame(appState.rafId);
+    appState.rafId = 0;
+  }
+  appState.lastFrameTime = 0;
+}
+
+function handleViewportResize() {
+  const renderer = appState.gridRenderer;
+  if (!renderer) {
+    return;
+  }
+  const didResize = renderer.resize();
+  if (!didResize) {
+    return;
+  }
+  if (appState.snowfall) {
+    appState.snowfall.syncGridSize(renderer.cols, renderer.rows);
+  }
+  renderSceneFrame();
+}
+
+function bindMotionAndVisibilityWatchers() {
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      pauseSceneLoop();
+    } else if (appState.isSceneActive) {
+      startSceneLoop();
+    }
+  });
+
+  if (typeof window.matchMedia === "function") {
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncMotionPreference = () => {
+      if (appState.snowfall) {
+        appState.snowfall.setReducedMotion(motionQuery.matches);
+      }
+    };
+    syncMotionPreference();
+    if (typeof motionQuery.addEventListener === "function") {
+      motionQuery.addEventListener("change", syncMotionPreference);
+    }
+  }
+}
+
+function initAsciiEngine() {
+  const canvasEl = document.getElementById(DOM_IDS.ASCII_STAGE);
+  const stageViewportEl = document.getElementById(DOM_IDS.STAGE_VIEWPORT);
+  if (!canvasEl) {
+    return;
+  }
+
+  const renderer = new AsciiGridRenderer(canvasEl, stageViewportEl);
+  const snowfall = new AsciiSnowfall();
+  snowfall.syncGridSize(renderer.cols, renderer.rows);
+
+  appState.gridRenderer = renderer;
+  appState.snowfall = snowfall;
+
+  bindMotionAndVisibilityWatchers();
+
+  window.addEventListener("resize", handleViewportResize, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", handleViewportResize, { passive: true });
+  }
+  if (typeof window.ResizeObserver === "function" && stageViewportEl) {
+    const observer = new window.ResizeObserver(handleViewportResize);
+    observer.observe(stageViewportEl);
+  }
+
+  renderSceneFrame();
 }
 
 function showEntryValidationError(errorEl, inputShell, inputEl, message) {
@@ -169,8 +301,10 @@ function initEntryModal() {
     appState.visitor = visitorProfile;
     closeEntryModal(modalEl, inputEl);
     updateStageStatusBadge(visitorProfile);
+    startSceneLoop();
     notifyVisitorEntered(visitorProfile);
   });
 }
 
+initAsciiEngine();
 initEntryModal();
