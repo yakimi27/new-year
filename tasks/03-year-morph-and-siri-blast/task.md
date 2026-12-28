@@ -19,8 +19,8 @@ Create the cinematic post-entry ASCII intro sequence: `2026` materializes amidst
 
 ## Implementation Checklist
 
-- [ ] Design crisp multi-line block ASCII glyphs (`7-11` rows tall, responsive to mobile column count) for digits `2`, `0`, `6`, and `7`.
-- [ ] Implement the staged intro timeline in `js/intro-sequence.js` triggered right after the visitor submits their name:
+- [x] Design crisp multi-line block ASCII glyphs (`7-11` rows tall, responsive to mobile column count) for digits `2`, `0`, `6`, and `7`.
+- [x] Implement the staged intro timeline in `js/intro-sequence.js` triggered right after the visitor submits their name:
   1. **Snow Prelude (`~1.0s`)**: ASCII snow falls smoothly into the dark terminal sky.
   2. **`2026` Reveal (`~1.4s`)**: Large centered ASCII `2026` fades/types onto the character grid.
   3. **`6 -> 7` Charge & Morph (`~0.8s`)**: The digit `6` glitches/compresses through high-density ASCII sparks (`#`, `@`, `*`, `%`) and snaps into a glowing `7` (`2027`).
