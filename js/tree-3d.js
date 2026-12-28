@@ -1,236 +1,153 @@
-import { COLOR_INDEX, GRID_CONFIG, TREE_CONFIG } from "./config.js";
+import {
+  COLOR_INDEX,
+  GRID_CONFIG,
+  MATERIAL_CONFIG,
+  TREE_CONFIG,
+  getMaterialColorIndex
+} from "./config.js";
 
 const TWO_PI = Math.PI * 2;
+const HALF_PI = Math.PI * 0.5;
 
-const CODE_SPACE = 32;
-const CODE_HASH = 35;
-const CODE_PERCENT = 37;
-const CODE_AMP = 38;
-const CODE_APOSTROPHE = 39;
-const CODE_STAR = 42;
-const CODE_PLUS = 43;
-const CODE_DASH = 45;
-const CODE_DOT = 46;
-const CODE_SLASH = 47;
-const CODE_ZERO = 48;
-const CODE_COLON = 58;
-const CODE_EQUAL = 61;
-const CODE_AT = 64;
-const CODE_H = 72;
-const CODE_BACKSLASH = 92;
-const CODE_CARET = 94;
-const CODE_PIPE = 124;
-const CODE_TILDE = 126;
-const CODE_LOWER_O = 111;
+const RAMP_STRING = TREE_CONFIG.ASCII_RAMP;
+const RAMP_CODES = Uint16Array.from(RAMP_STRING, (ch) => ch.charCodeAt(0));
+const RAMP_MAX_INDEX = RAMP_CODES.length - 1;
 
-const SNOW_CAP_GLYPHS = new Uint16Array([CODE_DOT, CODE_TILDE, CODE_STAR]);
+const SNOW_DUST_CODES = new Uint16Array([46, 126, 42]);
 
-const TIER_SPECS = Object.freeze([
+const WHORL_SPECS = Object.freeze([
   Object.freeze({
-    yBottom: 0.14,
-    yTop: 0.34,
-    rBottom: 1.0,
-    rTop: 0.33,
-    lobes: 9,
-    phase: 0.2,
-    revealStart: 0.18,
-    revealEnd: 0.265
+    count: 11,
+    yBase: -0.74,
+    len: 1.34,
+    width: 0.35,
+    arch: 0.16,
+    droop: 0.36,
+    curl: 0.13,
+    rot: 0.0,
+    ao: 0.92
   }),
   Object.freeze({
-    yBottom: 0.285,
-    yTop: 0.465,
-    rBottom: 0.84,
-    rTop: 0.27,
-    lobes: 8,
-    phase: 0.85,
-    revealStart: 0.245,
-    revealEnd: 0.33
+    count: 10,
+    yBase: -0.46,
+    len: 1.19,
+    width: 0.32,
+    arch: 0.15,
+    droop: 0.32,
+    curl: 0.12,
+    rot: 0.29,
+    ao: 0.94
   }),
   Object.freeze({
-    yBottom: 0.415,
-    yTop: 0.585,
-    rBottom: 0.69,
-    rTop: 0.21,
-    lobes: 8,
-    phase: 1.55,
-    revealStart: 0.31,
-    revealEnd: 0.395
+    count: 10,
+    yBase: -0.19,
+    len: 1.04,
+    width: 0.29,
+    arch: 0.14,
+    droop: 0.28,
+    curl: 0.11,
+    rot: 0.61,
+    ao: 0.96
   }),
   Object.freeze({
-    yBottom: 0.535,
-    yTop: 0.695,
-    rBottom: 0.54,
-    rTop: 0.15,
-    lobes: 7,
-    phase: 2.3,
-    revealStart: 0.375,
-    revealEnd: 0.46
+    count: 9,
+    yBase: 0.07,
+    len: 0.89,
+    width: 0.26,
+    arch: 0.13,
+    droop: 0.24,
+    curl: 0.1,
+    rot: 0.96,
+    ao: 0.97
   }),
   Object.freeze({
-    yBottom: 0.645,
-    yTop: 0.82,
-    rBottom: 0.39,
-    rTop: 0.085,
-    lobes: 6,
-    phase: 3.05,
-    revealStart: 0.44,
-    revealEnd: 0.52
+    count: 8,
+    yBase: 0.32,
+    len: 0.74,
+    width: 0.23,
+    arch: 0.115,
+    droop: 0.2,
+    curl: 0.09,
+    rot: 1.34,
+    ao: 0.98
   }),
   Object.freeze({
-    yBottom: 0.76,
-    yTop: 0.965,
-    rBottom: 0.25,
-    rTop: 0.015,
-    lobes: 5,
-    phase: 3.8,
-    revealStart: 0.5,
-    revealEnd: 0.58
+    count: 8,
+    yBase: 0.56,
+    len: 0.58,
+    width: 0.19,
+    arch: 0.1,
+    droop: 0.15,
+    curl: 0.08,
+    rot: 1.75,
+    ao: 0.99
+  }),
+  Object.freeze({
+    count: 7,
+    yBase: 0.79,
+    len: 0.43,
+    width: 0.16,
+    arch: 0.085,
+    droop: 0.11,
+    curl: 0.065,
+    rot: 2.2,
+    ao: 1.0
+  }),
+  Object.freeze({
+    count: 6,
+    yBase: 1.01,
+    len: 0.28,
+    width: 0.125,
+    arch: 0.065,
+    droop: 0.075,
+    curl: 0.045,
+    rot: 2.68,
+    ao: 1.0
   })
 ]);
 
-const COMPACT_GIFT_ART = Object.freeze([
+const GIFT_BOX_SPECS = Object.freeze([
   Object.freeze({
     id: 1,
-    boxColor: COLOR_INDEX.CRANBERRY,
-    ribbonColor: COLOR_INDEX.GOLD_BRIGHT,
+    cx: -0.9,
+    cy: -1.36,
+    cz: 0.52,
+    hx: 0.23,
+    hy: 0.17,
+    hz: 0.21,
+    yaw: 0.42,
+    boxMaterial: MATERIAL_CONFIG.RED_ORNAMENT,
+    ribbonMaterial: MATERIAL_CONFIG.STAR_GOLD,
     revealStart: 0.8,
-    revealEnd: 0.88,
-    offsetRatioX: -0.78,
-    rowOffset: 0,
-    zBase: 22.5,
-    closedLines: Object.freeze([
-      "  _~*_   ",
-      "+=======+",
-      "|| [o] ||",
-      "+=======+"
-    ]),
-    openedLines: Object.freeze([
-      " * \\ / * ",
-      "+==   ==+",
-      "|| [o] ||",
-      "+=======+"
-    ])
+    revealEnd: 0.87
   }),
   Object.freeze({
     id: 2,
-    boxColor: COLOR_INDEX.GOLD_MUTED,
-    ribbonColor: COLOR_INDEX.FROST_BRIGHT,
+    cx: 0.0,
+    cy: -1.35,
+    cz: 0.88,
+    hx: 0.25,
+    hy: 0.19,
+    hz: 0.23,
+    yaw: -0.22,
+    boxMaterial: MATERIAL_CONFIG.GARLAND,
+    ribbonMaterial: MATERIAL_CONFIG.SILVER_ORNAMENT,
     revealStart: 0.85,
-    revealEnd: 0.93,
-    offsetRatioX: 0,
-    rowOffset: 1,
-    zBase: 24.5,
-    closedLines: Object.freeze([
-      "  .*~*.  ",
-      "+-------+",
-      "|   |   |",
-      "|---@---|",
-      "|_______|"
-    ]),
-    openedLines: Object.freeze([
-      " * \\*/ * ",
-      "+--   --+",
-      "|   *   |",
-      "|---@---|",
-      "|_______|"
-    ])
+    revealEnd: 0.92
   }),
   Object.freeze({
     id: 3,
-    boxColor: COLOR_INDEX.PINE_LIGHT,
-    ribbonColor: COLOR_INDEX.CANDLE_AMBER,
+    cx: 0.9,
+    cy: -1.37,
+    cz: 0.5,
+    hx: 0.23,
+    hy: 0.16,
+    hz: 0.21,
+    yaw: -0.48,
+    boxMaterial: MATERIAL_CONFIG.SILVER_ORNAMENT,
+    ribbonMaterial: MATERIAL_CONFIG.AMBER_ORNAMENT,
     revealStart: 0.9,
-    revealEnd: 0.98,
-    offsetRatioX: 0.78,
-    rowOffset: 0,
-    zBase: 22.5,
-    closedLines: Object.freeze([
-      "  _~+~_  ",
-      "+-------+",
-      "|  [0]  |",
-      "|_______|"
-    ]),
-    openedLines: Object.freeze([
-      " * \\ / * ",
-      "+--   --+",
-      "|  [0]  |",
-      "|_______|"
-    ])
-  })
-]);
-
-const WIDE_GIFT_ART = Object.freeze([
-  Object.freeze({
-    id: 1,
-    boxColor: COLOR_INDEX.CRANBERRY,
-    ribbonColor: COLOR_INDEX.GOLD_BRIGHT,
-    revealStart: 0.8,
-    revealEnd: 0.88,
-    offsetRatioX: -0.82,
-    rowOffset: 0,
-    zBase: 22.5,
-    closedLines: Object.freeze([
-      "   _~*~_   ",
-      "+=========+",
-      "||   |   ||",
-      "||--[o]--||",
-      "+=========+"
-    ]),
-    openedLines: Object.freeze([
-      "  * \\ / *  ",
-      "+===   ===+",
-      "||   *   ||",
-      "||--[o]--||",
-      "+=========+"
-    ])
-  }),
-  Object.freeze({
-    id: 2,
-    boxColor: COLOR_INDEX.GOLD_MUTED,
-    ribbonColor: COLOR_INDEX.FROST_BRIGHT,
-    revealStart: 0.85,
-    revealEnd: 0.93,
-    offsetRatioX: 0,
-    rowOffset: 1,
-    zBase: 24.5,
-    closedLines: Object.freeze([
-      "   .*~*.   ",
-      "+---------+",
-      "|    |    |",
-      "|----@----|",
-      "|_________|"
-    ]),
-    openedLines: Object.freeze([
-      "  * \\*/ *  ",
-      "+---   ---+",
-      "|    *    |",
-      "|----@----|",
-      "|_________|"
-    ])
-  }),
-  Object.freeze({
-    id: 3,
-    boxColor: COLOR_INDEX.ICE_SILVER,
-    ribbonColor: COLOR_INDEX.CANDLE_AMBER,
-    revealStart: 0.9,
-    revealEnd: 0.98,
-    offsetRatioX: 0.82,
-    rowOffset: 0,
-    zBase: 22.5,
-    closedLines: Object.freeze([
-      "   _~+~_   ",
-      "+---------+",
-      "|   [0]   |",
-      "|   ___   |",
-      "+---------+"
-    ]),
-    openedLines: Object.freeze([
-      "  * \\ / *  ",
-      "+---   ---+",
-      "|   [0]   |",
-      "|   ___   |",
-      "+---------+"
-    ])
+    revealEnd: 0.98
   })
 ]);
 
@@ -256,30 +173,11 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-function easeOutCubic(t) {
-  const clamped = clamp(t, 0, 1);
-  const inv = 1 - clamped;
-  return 1 - inv * inv * inv;
-}
-
 function deterministicUnit(index, salt) {
   let n = (index * 747796405 + salt * 2891336453 + 277803737) | 0;
   n = ((n >>> 16) ^ n) * 73244475;
   n = (n >>> 16) ^ n;
   return (n >>> 0) / 4294967295;
-}
-
-function isRibbonGlyphCode(code) {
-  return (
-    code === CODE_STAR ||
-    code === CODE_TILDE ||
-    code === CODE_AT ||
-    code === CODE_LOWER_O ||
-    code === CODE_ZERO ||
-    code === 91 ||
-    code === 93 ||
-    code === CODE_DOT
-  );
 }
 
 function createGiftBoundSlot(id) {
@@ -296,9 +194,24 @@ function createGiftBoundSlot(id) {
   };
 }
 
+function evaluateBoughCenterline(spec, baseAngle, u) {
+  const radial = 0.055 + u * spec.len;
+  const tipLift = Math.pow(Math.max(0, u - 0.7) / 0.3, 1.85) * spec.curl;
+  const y =
+    spec.yBase +
+    Math.sin(u * Math.PI * 0.56) * spec.arch -
+    Math.pow(u, 1.62) * spec.droop +
+    tipLift;
+  return {
+    x: Math.cos(baseAngle) * radial,
+    y,
+    z: Math.sin(baseAngle) * radial
+  };
+}
+
 export class AsciiTree3D {
   constructor() {
-    this.angleY = 0.35;
+    this.angleY = 0.38;
     this.elapsed = 0;
     this.scrollProgress = 0;
     this.reducedMotion = false;
@@ -308,6 +221,7 @@ export class AsciiTree3D {
 
     this.tierCount = TREE_CONFIG.TIER_COUNT;
     this.angleSectors = TREE_CONFIG.SNOW_ANGLE_SECTORS;
+    this.totalSnowSlots = this.tierCount * this.angleSectors;
 
     this.snowCap = Array.from(
       { length: this.tierCount },
@@ -319,22 +233,16 @@ export class AsciiTree3D {
     );
     this.tierWasActive = new Uint8Array(this.tierCount);
 
+    this.snowAnchorX = new Float32Array(this.totalSnowSlots);
+    this.snowAnchorY = new Float32Array(this.totalSnowSlots);
+    this.snowAnchorZ = new Float32Array(this.totalSnowSlots);
+    this.snowAnchorValid = new Uint8Array(this.totalSnowSlots);
+
     this.collisionCapacity = 0;
     this.lastCols = 0;
     this.lastRows = 0;
     this.upperBranchSlotByCell = new Int16Array(0);
     this.upperBranchZByCell = new Float32Array(0);
-
-    this.layout = {
-      cols: 0,
-      rows: 0,
-      centerCol: 0,
-      apexRow: 0,
-      groundRow: 0,
-      treeSpanRows: 0,
-      maxRadiusCols: 0,
-      cellAspect: 2
-    };
 
     this.giftBounds = [
       createGiftBoundSlot(1),
@@ -342,56 +250,786 @@ export class AsciiTree3D {
       createGiftBoundSlot(3)
     ];
 
-    this.baubleCount = 30;
-    this.baubleTier = new Uint8Array(this.baubleCount);
-    this.baubleSlopeT = new Float32Array(this.baubleCount);
-    this.baubleAngle = new Float32Array(this.baubleCount);
-    this.baublePhase = new Float32Array(this.baubleCount);
-    this.baubleOrder = new Float32Array(this.baubleCount);
-    this.baubleGlyph = new Uint16Array(this.baubleCount);
-    this.baubleColor = new Uint8Array(this.baubleCount);
-    this.seedBaubles();
+    this.pointCount = 0;
+    this.px = null;
+    this.py = null;
+    this.pz = null;
+    this.pnx = null;
+    this.pny = null;
+    this.pnz = null;
+    this.pao = null;
+    this.pRevealStart = null;
+    this.pRevealEnd = null;
+    this.pMaterial = null;
+    this.pGiftId = null;
+    this.pIsLid = null;
+    this.pRotates = null;
+    this.pSnowSlot = null;
+    this.pTwinkle = null;
 
+    this.buildSculpturalMesh();
     this.handleSnowflakeCollision = this.handleSnowflakeCollision.bind(this);
   }
 
-  seedBaubles() {
-    const baubleColors = [
-      COLOR_INDEX.CRANBERRY,
-      COLOR_INDEX.GOLD_BRIGHT,
-      COLOR_INDEX.ICE_SILVER,
-      COLOR_INDEX.CANDLE_AMBER,
-      COLOR_INDEX.FROST_BRIGHT
-    ];
-    const baubleGlyphs = [CODE_LOWER_O, CODE_AT, CODE_ZERO, CODE_STAR];
+  sampleSurface(collector, uSteps, vSteps, options, evalFn) {
+    const eps = 0.0045;
+    const material = options.material;
+    const aoBase = options.aoBase !== undefined ? options.aoBase : 0.92;
+    const giftId = options.giftId || 0;
+    const isLid = options.isLid ? 1 : 0;
+    const rotates = options.rotates !== false ? 1 : 0;
+    const twinkleBase = options.twinkle || 0;
+    const revealFn = options.revealFn;
+    const aoFn = options.aoFn;
+    const snowSlotFn = options.snowSlotFn || null;
 
-    let index = 0;
-    const perTierCounts = [7, 6, 5, 5, 4, 3];
+    for (let iu = 0; iu <= uSteps; iu += 1) {
+      const u = iu / uSteps;
+      for (let iv = 0; iv <= vSteps; iv += 1) {
+        const v = iv / vSteps;
+        const p = evalFn(u, v);
+        const pu = evalFn(Math.min(1, u + eps), v);
+        const pv = evalFn(u, Math.min(1, v + eps));
 
-    for (let t = 0; t < this.tierCount; t += 1) {
-      const countInTier = perTierCounts[t];
-      const spec = TIER_SPECS[t];
+        const tx = pu.x - p.x;
+        const ty = pu.y - p.y;
+        const tz = pu.z - p.z;
 
-      for (let k = 0; k < countInTier && index < this.baubleCount; k += 1) {
-        const lobeIdx = Math.floor((k / countInTier) * spec.lobes);
-        const jitter = (deterministicUnit(index, 11) - 0.5) * 0.28;
-        const baseTheta = ((lobeIdx * TWO_PI) / spec.lobes) - spec.phase / spec.lobes + jitter;
-        const wrappedTheta = ((baseTheta % TWO_PI) + TWO_PI) % TWO_PI;
+        const bx = pv.x - p.x;
+        const by = pv.y - p.y;
+        const bz = pv.z - p.z;
 
-        this.baubleTier[index] = t;
-        this.baubleSlopeT[index] = lerp(0.54, 0.89, deterministicUnit(index, 23));
-        this.baubleAngle[index] = wrappedTheta;
-        this.baublePhase[index] = deterministicUnit(index, 37) * TWO_PI;
-        this.baubleOrder[index] = clamp(
-          (t + k / countInTier) / this.tierCount * 0.88,
-          0,
-          0.95
+        let nx = ty * bz - tz * by;
+        let ny = tz * bx - tx * bz;
+        let nz = tx * by - ty * bx;
+
+        const refX = p.cx !== undefined ? p.cx : 0;
+        const refY = p.cy !== undefined ? p.cy : p.y;
+        const refZ = p.cz !== undefined ? p.cz : 0;
+
+        const outDot =
+          nx * (p.x - refX) + ny * (p.y - refY) + nz * (p.z - refZ);
+        if (outDot < 0) {
+          nx = -nx;
+          ny = -ny;
+          nz = -nz;
+        }
+
+        const nLen = Math.hypot(nx, ny, nz) || 1;
+        nx /= nLen;
+        ny /= nLen;
+        nz /= nLen;
+
+        const aoVal = aoFn
+          ? clamp(aoFn(u, v, aoBase), 0.14, 1.0)
+          : clamp(aoBase * (0.45 + 0.55 * u), 0.16, 1.0);
+
+        const revealWindow = revealFn(u, v);
+        const snowSlot = snowSlotFn ? snowSlotFn(u, v, p, ny) : -1;
+
+        collector.push({
+          x: p.x,
+          y: p.y,
+          z: p.z,
+          nx,
+          ny,
+          nz,
+          ao: aoVal,
+          rStart: revealWindow[0],
+          rEnd: revealWindow[1],
+          material: p.material !== undefined ? p.material : material,
+          giftId,
+          isLid,
+          rotates,
+          snowSlot,
+          twinkle: twinkleBase
+        });
+      }
+    }
+  }
+
+  buildSculpturalMesh() {
+    const collector = [];
+
+    this.addGroundSnowDrift(collector);
+    this.addOrganicTrunkAndRoots(collector);
+    this.addBotanicalFirWhorls(collector);
+    this.addFestoonedGarlandTubes(collector);
+    this.addSphericalGlassBaubles(collector);
+    this.addFacetedBethlehemStar(collector);
+    this.addSculpted3DGifts(collector);
+
+    const count = collector.length;
+    this.pointCount = count;
+
+    this.px = new Float32Array(count);
+    this.py = new Float32Array(count);
+    this.pz = new Float32Array(count);
+    this.pnx = new Float32Array(count);
+    this.pny = new Float32Array(count);
+    this.pnz = new Float32Array(count);
+    this.pao = new Float32Array(count);
+    this.pRevealStart = new Float32Array(count);
+    this.pRevealEnd = new Float32Array(count);
+    this.pMaterial = new Uint8Array(count);
+    this.pGiftId = new Uint8Array(count);
+    this.pIsLid = new Uint8Array(count);
+    this.pRotates = new Uint8Array(count);
+    this.pSnowSlot = new Int16Array(count);
+    this.pTwinkle = new Float32Array(count);
+
+    for (let i = 0; i < count; i += 1) {
+      const pt = collector[i];
+      this.px[i] = pt.x;
+      this.py[i] = pt.y;
+      this.pz[i] = pt.z;
+      this.pnx[i] = pt.nx;
+      this.pny[i] = pt.ny;
+      this.pnz[i] = pt.nz;
+      this.pao[i] = pt.ao;
+      this.pRevealStart[i] = pt.rStart;
+      this.pRevealEnd[i] = pt.rEnd;
+      this.pMaterial[i] = pt.material;
+      this.pGiftId[i] = pt.giftId;
+      this.pIsLid[i] = pt.isLid;
+      this.pRotates[i] = pt.rotates;
+      this.pSnowSlot[i] = pt.snowSlot;
+      this.pTwinkle[i] = pt.twinkle;
+    }
+  }
+
+  addGroundSnowDrift(collector) {
+    this.sampleSurface(
+      collector,
+      10,
+      44,
+      {
+        material: MATERIAL_CONFIG.SNOW_SURFACE,
+        aoBase: 0.56,
+        aoFn: (u, _v, base) => base * (1 - u * 0.48),
+        revealFn: (u) => [0.006 + u * 0.04, 0.055 + u * 0.05]
+      },
+      (u, v) => {
+        const theta = v * TWO_PI;
+        const r = 0.16 + u * 1.42;
+        const dune =
+          Math.cos(u * HALF_PI) * 0.095 +
+          Math.sin(theta * 5 + u * 3.5) * 0.022 * u;
+        const y = -1.53 + dune;
+        return {
+          x: r * Math.cos(theta),
+          y,
+          z: r * Math.sin(theta),
+          cx: 0,
+          cy: -1.75,
+          cz: 0
+        };
+      }
+    );
+  }
+
+  addOrganicTrunkAndRoots(collector) {
+    this.sampleSurface(
+      collector,
+      62,
+      22,
+      {
+        material: MATERIAL_CONFIG.BARK,
+        aoBase: 0.9,
+        aoFn: (u, v, base) => {
+          const groove = 0.82 + 0.18 * Math.cos(v * TWO_PI * 9 + u * 7);
+          return base * groove * (0.72 + 0.28 * (1 - u * 0.45));
+        },
+        revealFn: (u) => {
+          const start = lerp(TREE_CONFIG.TRUNK_START, TREE_CONFIG.TRUNK_END - 0.03, u);
+          return [start, start + 0.03];
+        }
+      },
+      (u, v) => {
+        const theta = v * TWO_PI;
+        const y = -1.52 + u * 2.86;
+        const curveX = Math.sin(u * Math.PI * 1.15) * 0.032;
+        const curveZ = Math.cos(u * Math.PI * 0.9) * 0.024 - 0.015;
+
+        const rootLobe = Math.max(0, Math.cos(7 * theta + u * 4.5));
+        const rootButtress =
+          Math.exp(-u * 9.5) * (0.16 + 0.15 * rootLobe * rootLobe);
+        const barkFlute = 1 + 0.08 * Math.cos(10 * theta + u * 8);
+        const r = (0.205 * (1 - u * 0.78) + rootButtress) * barkFlute;
+
+        return {
+          x: curveX + r * Math.cos(theta),
+          y,
+          z: curveZ + r * Math.sin(theta),
+          cx: curveX,
+          cy: y,
+          cz: curveZ
+        };
+      }
+    );
+  }
+
+  addBotanicalFirWhorls(collector) {
+    const whorlSpan =
+      (TREE_CONFIG.TIERS_END - TREE_CONFIG.TIERS_START) / this.tierCount;
+
+    for (let w = 0; w < this.tierCount; w += 1) {
+      const spec = WHORL_SPECS[w];
+      const wStart = TREE_CONFIG.TIERS_START + w * whorlSpan * 0.92;
+      const wEnd = Math.min(
+        TREE_CONFIG.TIERS_END,
+        wStart + whorlSpan * 1.32
+      );
+
+      for (let k = 0; k < spec.count; k += 1) {
+        const baseAngle =
+          spec.rot +
+          (k * TWO_PI) / spec.count +
+          (deterministicUnit(w * 31 + k, 5) - 0.5) * 0.08;
+        const lenScale = 0.94 + deterministicUnit(w * 19 + k, 13) * 0.12;
+        const droopScale = 0.92 + deterministicUnit(w * 23 + k, 29) * 0.16;
+
+        const dirX = Math.cos(baseAngle);
+        const dirZ = Math.sin(baseAngle);
+        const perpX = -dirZ;
+        const perpZ = dirX;
+
+        this.sampleSurface(
+          collector,
+          w < 4 ? 21 : 17,
+          w < 4 ? 12 : 10,
+          {
+            material: MATERIAL_CONFIG.PINE,
+            aoBase: spec.ao,
+            aoFn: (u, v, base) => {
+              const s = (v - 0.5) * 2;
+              const radialLight = 0.3 + 0.7 * Math.pow(u, 0.72);
+              const ridgeLight = 0.74 + 0.26 * (1 - s * s);
+              return base * radialLight * ridgeLight;
+            },
+            revealFn: (u) => {
+              const s = lerp(wStart, wEnd - 0.022, u * 0.88);
+              return [s, s + 0.024];
+            },
+            snowSlotFn: (u, v, pt, ny) => {
+              const s = Math.abs((v - 0.5) * 2);
+              if (u < 0.36 || u > 0.94 || s > 0.62 || ny < 0.28) {
+                return -1;
+              }
+              const theta =
+                ((Math.atan2(pt.z, pt.x) % TWO_PI) + TWO_PI) % TWO_PI;
+              const sector =
+                Math.floor((theta / TWO_PI) * this.angleSectors) %
+                this.angleSectors;
+              const slot = w * this.angleSectors + sector;
+              if (u >= 0.56 && u <= 0.76 && s <= 0.24 && this.snowAnchorValid[slot] === 0) {
+                this.snowAnchorX[slot] = pt.x;
+                this.snowAnchorY[slot] = pt.y + 0.042;
+                this.snowAnchorZ[slot] = pt.z;
+                this.snowAnchorValid[slot] = 1;
+              }
+              return slot;
+            }
+          },
+          (u, v) => {
+            const s = (v - 0.5) * 2;
+            const twigScallop = 1 + 0.16 * Math.cos(u * Math.PI * 7.5);
+            const featherEnv =
+              Math.sin(Math.pow(u, 0.64) * Math.PI * 0.95) * twigScallop;
+            const side = s * spec.width * featherEnv;
+            const forward = 0.055 + u * spec.len * lenScale;
+
+            const crownCushion =
+              (1 - s * s) *
+              0.088 *
+              Math.sin(Math.pow(u, 0.55) * Math.PI);
+            const needleSpray =
+              Math.cos(s * Math.PI * 3.5) * 0.016 * featherEnv -
+              Math.abs(s) * 0.038 * featherEnv;
+            const tipLift =
+              Math.pow(Math.max(0, u - 0.7) / 0.3, 1.85) * spec.curl;
+
+            const y =
+              spec.yBase +
+              Math.sin(u * Math.PI * 0.56) * spec.arch -
+              Math.pow(u, 1.62) * spec.droop * droopScale +
+              tipLift +
+              crownCushion +
+              needleSpray;
+
+            const centerRefY = y - 0.14;
+            return {
+              x: dirX * forward + perpX * side,
+              y,
+              z: dirZ * forward + perpZ * side,
+              cx: dirX * forward * 0.7,
+              cy: centerRefY,
+              cz: dirZ * forward * 0.7
+            };
+          }
         );
-        this.baubleGlyph[index] =
-          baubleGlyphs[(index + t) % baubleGlyphs.length];
-        this.baubleColor[index] =
-          baubleColors[(index * 3 + t) % baubleColors.length];
-        index += 1;
+
+        if (w < this.tierCount - 1 && k % 2 === 0) {
+          const innerAngle = baseAngle + Math.PI / spec.count;
+          const inDirX = Math.cos(innerAngle);
+          const inDirZ = Math.sin(innerAngle);
+          const inPerpX = -inDirZ;
+          const inPerpZ = inDirX;
+
+          this.sampleSurface(
+            collector,
+            10,
+            6,
+            {
+              material: MATERIAL_CONFIG.PINE,
+              aoBase: spec.ao * 0.66,
+              aoFn: (u, _v, base) => base * (0.28 + 0.72 * u),
+              revealFn: (u) => {
+                const s = lerp(wStart, wEnd - 0.025, u * 0.8);
+                return [s, s + 0.025];
+              }
+            },
+            (u, v) => {
+              const s = (v - 0.5) * 2;
+              const profile = Math.sin(Math.pow(u, 0.66) * Math.PI * 0.94);
+              const side = s * spec.width * 0.82 * profile;
+              const forward = 0.05 + u * spec.len * 0.74;
+              const dome = (1 - s * s) * 0.065 * profile;
+              const y =
+                spec.yBase +
+                0.09 +
+                Math.sin(u * Math.PI * 0.55) * spec.arch * 0.8 -
+                Math.pow(u, 1.55) * spec.droop * 0.72 +
+                dome;
+
+              return {
+                x: inDirX * forward + inPerpX * side,
+                y,
+                z: inDirZ * forward + inPerpZ * side,
+                cx: inDirX * forward * 0.6,
+                cy: y - 0.12,
+                cz: inDirZ * forward * 0.6
+              };
+            }
+          );
+        }
+      }
+    }
+
+    const crownStart = TREE_CONFIG.TIERS_END - 0.055;
+    this.sampleSurface(
+      collector,
+      16,
+      14,
+      {
+        material: MATERIAL_CONFIG.PINE,
+        aoBase: 1.0,
+        aoFn: (u, _v, base) => base * (0.62 + 0.38 * u),
+        revealFn: (u) => {
+          const s = lerp(crownStart, TREE_CONFIG.TIERS_END - 0.012, u);
+          return [s, s + 0.014];
+        }
+      },
+      (u, v) => {
+        const theta = v * TWO_PI;
+        const y = 1.06 + u * 0.34;
+        const ribs = 1 + 0.18 * Math.cos(5 * theta + u * 4);
+        const r = 0.15 * Math.pow(1 - u * 0.92, 1.15) * ribs;
+        return {
+          x: r * Math.cos(theta),
+          y,
+          z: r * Math.sin(theta),
+          cx: 0,
+          cy: y - 0.04,
+          cz: 0
+        };
+      }
+    );
+  }
+
+  evaluateTreeOuterRadius(y) {
+    const t = clamp((y - -0.98) / (1.16 - -0.98), 0, 1);
+    return lerp(1.32, 0.2, Math.pow(t, 0.88));
+  }
+
+  addFestoonedGarlandTubes(collector) {
+    const turns = 3.65;
+    const yMin = -0.96;
+    const yMax = 1.06;
+
+    for (let strand = 0; strand < 2; strand += 1) {
+      const phaseOffset = strand * Math.PI;
+      const tubeRadius = strand === 0 ? 0.032 : 0.024;
+      const festoonLobes = strand === 0 ? 8 : 7;
+
+      const evalSpine = (u) => {
+        const theta = u * turns * TWO_PI + phaseOffset;
+        const baseY = lerp(yMin, yMax, u);
+        const catenary =
+          -Math.abs(Math.sin(theta * festoonLobes * 0.5)) *
+          0.075 *
+          (1 - u * 0.48);
+        const y = baseY + catenary;
+        const envR =
+          this.evaluateTreeOuterRadius(baseY) *
+          (strand === 0 ? 0.98 : 0.92);
+        return {
+          x: envR * Math.cos(theta),
+          y,
+          z: envR * Math.sin(theta)
+        };
+      };
+
+      this.sampleSurface(
+        collector,
+        175,
+        6,
+        {
+          material:
+            strand === 0
+              ? MATERIAL_CONFIG.GARLAND
+              : MATERIAL_CONFIG.AMBER_ORNAMENT,
+          aoBase: 0.98,
+          aoFn: (_u, _v, base) => base,
+          revealFn: (u) => {
+            const s = lerp(
+              TREE_CONFIG.GARLAND_START,
+              TREE_CONFIG.GARLAND_END - 0.02,
+              u
+            );
+            return [s, s + 0.022];
+          },
+          twinkle: strand === 0 ? 1.2 : 2.6
+        },
+        (u, v) => {
+          const c = evalSpine(u);
+          const cNext = evalSpine(Math.min(1, u + 0.004));
+          let tx = cNext.x - c.x;
+          let ty = cNext.y - c.y;
+          let tz = cNext.z - c.z;
+          const tLen = Math.hypot(tx, ty, tz) || 1;
+          tx /= tLen;
+          ty /= tLen;
+          tz /= tLen;
+
+          let ux = 0;
+          let uy = 1;
+          let uz = 0;
+          if (Math.abs(ty) > 0.9) {
+            ux = 1;
+            uy = 0;
+          }
+
+          let px = ty * uz - tz * uy;
+          let py = tz * ux - tx * uz;
+          let pz = tx * uy - ty * ux;
+          const pLen = Math.hypot(px, py, pz) || 1;
+          px /= pLen;
+          py /= pLen;
+          pz /= pLen;
+
+          const qx = ty * pz - tz * py;
+          const qy = tz * px - tx * pz;
+          const qz = tx * py - ty * px;
+
+          const phi = v * TWO_PI;
+          const beadPulse = 1 + 0.22 * Math.sin(u * Math.PI * 64);
+          const r = tubeRadius * beadPulse;
+          const cosP = Math.cos(phi);
+          const sinP = Math.sin(phi);
+
+          return {
+            x: c.x + (px * cosP + qx * sinP) * r,
+            y: c.y + (py * cosP + qy * sinP) * r,
+            z: c.z + (pz * cosP + qz * sinP) * r,
+            cx: c.x,
+            cy: c.y,
+            cz: c.z
+          };
+        }
+      );
+    }
+  }
+
+  addSphericalGlassBaubles(collector) {
+    const ornamentMaterials = [
+      MATERIAL_CONFIG.RED_ORNAMENT,
+      MATERIAL_CONFIG.STAR_GOLD,
+      MATERIAL_CONFIG.SILVER_ORNAMENT,
+      MATERIAL_CONFIG.AMBER_ORNAMENT,
+      MATERIAL_CONFIG.RED_ORNAMENT
+    ];
+
+    let baubleIdx = 0;
+    const baublesPerWhorl = [5, 5, 4, 4, 3, 3, 2, 0];
+
+    for (let w = 0; w < this.tierCount; w += 1) {
+      const count = baublesPerWhorl[w];
+      if (count <= 0) {
+        continue;
+      }
+
+      const spec = WHORL_SPECS[w];
+      const step = spec.count / count;
+
+      for (let m = 0; m < count; m += 1) {
+        const boughIdx = Math.floor(m * step + (w % 2) * 0.5) % spec.count;
+        const baseAngle = spec.rot + (boughIdx * TWO_PI) / spec.count;
+        const anchorU = 0.79 + deterministicUnit(baubleIdx, 41) * 0.13;
+        const tip = evaluateBoughCenterline(spec, baseAngle, anchorU);
+
+        const radius = lerp(0.084, 0.058, w / this.tierCount);
+        const cx = tip.x;
+        const cy = tip.y - radius * 1.12;
+        const cz = tip.z;
+
+        const mat =
+          ornamentMaterials[(baubleIdx + w) % ornamentMaterials.length];
+        const order = clamp(
+          (w * 0.8 + m / count * 0.35) / (this.tierCount - 1),
+          0,
+          1
+        );
+        const rStart = lerp(
+          TREE_CONFIG.BAUBLES_START,
+          TREE_CONFIG.BAUBLES_END - 0.025,
+          order
+        );
+        const twinkleSeed = 0.5 + deterministicUnit(baubleIdx, 73) * TWO_PI;
+
+        this.sampleSurface(
+          collector,
+          9,
+          14,
+          {
+            material: mat,
+            aoBase: 1.0,
+            aoFn: (u) => 0.58 + 0.42 * (1 - u * 0.55),
+            revealFn: () => [rStart, rStart + 0.025],
+            twinkle: twinkleSeed
+          },
+          (u, v) => {
+            const phi = u * Math.PI;
+            const theta = v * TWO_PI;
+            const sinP = Math.sin(phi);
+            return {
+              x: cx + radius * sinP * Math.cos(theta),
+              y: cy + radius * Math.cos(phi),
+              z: cz + radius * sinP * Math.sin(theta),
+              cx,
+              cy,
+              cz
+            };
+          }
+        );
+
+        baubleIdx += 1;
+      }
+    }
+  }
+
+  addFacetedBethlehemStar(collector) {
+    const starCy = 1.54;
+    const rays = [
+      { dx: 0, dy: 1, dz: 0, len: 0.36, thick: 0.082 },
+      { dx: 0, dy: -1, dz: 0, len: 0.28, thick: 0.072 },
+      { dx: 1, dy: 0, dz: 0, len: 0.33, thick: 0.076 },
+      { dx: -1, dy: 0, dz: 0, len: 0.33, thick: 0.076 },
+      { dx: 0, dy: 0, dz: 1, len: 0.26, thick: 0.068 },
+      { dx: 0, dy: 0, dz: -1, len: 0.26, thick: 0.068 },
+      { dx: 0.707, dy: 0.707, dz: 0, len: 0.23, thick: 0.054 },
+      { dx: -0.707, dy: 0.707, dz: 0, len: 0.23, thick: 0.054 },
+      { dx: 0.707, dy: -0.707, dz: 0, len: 0.22, thick: 0.054 },
+      { dx: -0.707, dy: -0.707, dz: 0, len: 0.22, thick: 0.054 }
+    ];
+
+    for (let r = 0; r < rays.length; r += 1) {
+      const ray = rays[r];
+      let ux = 0;
+      let uy = 0;
+      let uz = 1;
+      if (Math.abs(ray.dz) > 0.8) {
+        ux = 1;
+        uz = 0;
+      }
+
+      let px = ray.dy * uz - ray.dz * uy;
+      let py = ray.dz * ux - ray.dx * uz;
+      let pz = ray.dx * uy - ray.dy * ux;
+      const pLen = Math.hypot(px, py, pz) || 1;
+      px /= pLen;
+      py /= pLen;
+      pz /= pLen;
+
+      const qx = ray.dy * pz - ray.dz * py;
+      const qy = ray.dz * px - ray.dx * pz;
+      const qz = ray.dx * py - ray.dy * px;
+
+      this.sampleSurface(
+        collector,
+        9,
+        8,
+        {
+          material: MATERIAL_CONFIG.STAR_GOLD,
+          aoBase: 1.0,
+          aoFn: (u) => 0.82 + 0.18 * (1 - u * 0.4),
+          revealFn: (u) => {
+            const s = lerp(
+              TREE_CONFIG.STAR_START,
+              TREE_CONFIG.STAR_END - 0.018,
+              u * 0.85
+            );
+            return [s, s + 0.02];
+          },
+          twinkle: 3.1 + r * 0.4
+        },
+        (u, v) => {
+          const theta = v * TWO_PI;
+          const diamond =
+            1 / (Math.abs(Math.cos(theta)) + Math.abs(Math.sin(theta)));
+          const rad = ray.thick * (1 - Math.pow(u, 0.88)) * diamond;
+          const dist = u * ray.len;
+          const lx = px * Math.cos(theta) * rad + qx * Math.sin(theta) * rad;
+          const ly = py * Math.cos(theta) * rad + qy * Math.sin(theta) * rad;
+          const lz = pz * Math.cos(theta) * rad + qz * Math.sin(theta) * rad;
+
+          return {
+            x: ray.dx * dist + lx,
+            y: starCy + ray.dy * dist + ly,
+            z: ray.dz * dist + lz,
+            cx: 0,
+            cy: starCy,
+            cz: 0
+          };
+        }
+      );
+    }
+  }
+
+  addSculpted3DGifts(collector) {
+    for (let g = 0; g < GIFT_BOX_SPECS.length; g += 1) {
+      const box = GIFT_BOX_SPECS[g];
+      const cosB = Math.cos(box.yaw);
+      const sinB = Math.sin(box.yaw);
+
+      const toWorld = (lx, ly, lz, isTopLid = false) => ({
+        x: box.cx + lx * cosB + lz * sinB,
+        y: box.cy + ly,
+        z: box.cz - lx * sinB + lz * cosB,
+        cx: box.cx,
+        cy: isTopLid ? box.cy - 0.05 : box.cy,
+        cz: box.cz
+      });
+
+      const ribbonHalf = 0.046;
+
+      this.sampleSurface(
+        collector,
+        12,
+        12,
+        {
+          material: box.boxMaterial,
+          aoBase: 0.96,
+          giftId: box.id,
+          isLid: true,
+          rotates: false,
+          aoFn: () => 0.98,
+          revealFn: () => [box.revealStart, box.revealEnd]
+        },
+        (u, v) => {
+          const lx = (u * 2 - 1) * box.hx * 1.04;
+          const lz = (v * 2 - 1) * box.hz * 1.04;
+          const isRibbon =
+            Math.abs(lx) < ribbonHalf || Math.abs(lz) < ribbonHalf;
+          const lift = isRibbon ? 0.014 : 0;
+          const pt = toWorld(lx, box.hy + lift, lz, true);
+          pt.material = isRibbon ? box.ribbonMaterial : box.boxMaterial;
+          return pt;
+        }
+      );
+
+      const faces = [
+        { axX: 1, axZ: 0, normZ: 1, spanW: box.hx, depth: box.hz },
+        { axX: 1, axZ: 0, normZ: -1, spanW: box.hx, depth: -box.hz },
+        { axX: 0, axZ: 1, normX: 1, spanW: box.hz, depth: box.hx },
+        { axX: 0, axZ: 1, normX: -1, spanW: box.hz, depth: -box.hx }
+      ];
+
+      for (let f = 0; f < faces.length; f += 1) {
+        const face = faces[f];
+        this.sampleSurface(
+          collector,
+          12,
+          10,
+          {
+            material: box.boxMaterial,
+            aoBase: 0.9,
+            giftId: box.id,
+            isLid: false,
+            rotates: false,
+            aoFn: (_u, v, base) => base * (0.58 + 0.42 * v),
+            revealFn: (_u, v) => {
+              const s = lerp(box.revealStart, box.revealEnd - 0.02, v * 0.5);
+              return [s, box.revealEnd];
+            }
+          },
+          (u, v) => {
+            const across = (u * 2 - 1) * face.spanW;
+            const ly = (v * 2 - 1) * box.hy;
+            const isRibbon =
+              Math.abs(across) < ribbonHalf ||
+              (v > 0.82 && Math.abs(ly - box.hy * 0.88) < 0.03);
+            const bump = isRibbon ? 0.014 : 0;
+
+            let lx = 0;
+            let lz = 0;
+            if (face.axX === 1) {
+              lx = across;
+              lz = face.depth + (face.normZ > 0 ? bump : -bump);
+            } else {
+              lz = across;
+              lx = face.depth + (face.normX > 0 ? bump : -bump);
+            }
+
+            const pt = toWorld(lx, ly, lz, false);
+            pt.material = isRibbon ? box.ribbonMaterial : box.boxMaterial;
+            return pt;
+          }
+        );
+      }
+
+      const loopCount = 4;
+      for (let l = 0; l < loopCount; l += 1) {
+        const loopAngle = (l * TWO_PI) / loopCount + 0.38;
+        const dirX = Math.cos(loopAngle);
+        const dirZ = Math.sin(loopAngle);
+        const perpX = -dirZ;
+        const perpZ = dirX;
+
+        this.sampleSurface(
+          collector,
+          12,
+          5,
+          {
+            material: box.ribbonMaterial,
+            aoBase: 1.0,
+            giftId: box.id,
+            isLid: true,
+            rotates: false,
+            aoFn: (u) => 0.78 + 0.22 * Math.sin(u * Math.PI),
+            revealFn: () => [box.revealStart + 0.02, box.revealEnd]
+          },
+          (u, v) => {
+            const s = (v - 0.5) * 2;
+            const archR = Math.sin(u * Math.PI) * 0.14;
+            const archY = Math.sin(u * Math.PI) * 0.11 * (1 - u * 0.25);
+            const bandW = s * 0.034 * (0.55 + 0.45 * Math.sin(u * Math.PI));
+            const lx = dirX * archR + perpX * bandW;
+            const lz = dirZ * archR + perpZ * bandW;
+            const ly = box.hy + 0.018 + archY;
+            return toWorld(lx, ly, lz, true);
+          }
+        );
       }
     }
   }
@@ -473,66 +1111,6 @@ export class AsciiTree3D {
     this.upperBranchZByCell.fill(GRID_CONFIG.CLEAR_DEPTH);
   }
 
-  computeLayout(renderer) {
-    const cols = renderer.cols;
-    const rows = renderer.rows;
-    const cellAspect =
-      renderer.cellWidthCss > 0 && renderer.cellHeightCss > 0
-        ? clamp(renderer.cellHeightCss / renderer.cellWidthCss, 1.4, 2.6)
-        : 2;
-
-    const topMargin = rows >= 40 ? 4 : rows >= 30 ? 3 : 2;
-    const bottomMargin = rows >= 44 ? 6 : rows >= 32 ? 5 : 4;
-    const apexRow = topMargin;
-    const groundRow = Math.max(apexRow + 14, rows - bottomMargin);
-    const treeSpanRows = groundRow - apexRow;
-
-    const idealRadiusCols = Math.round(treeSpanRows * cellAspect * 0.35);
-    const maxAllowedByWidth = Math.max(10, Math.floor(cols * 0.43));
-    const maxRadiusCols = clamp(idealRadiusCols, 10, maxAllowedByWidth);
-
-    const layout = this.layout;
-    layout.cols = cols;
-    layout.rows = rows;
-    layout.centerCol = Math.floor(cols * 0.5);
-    layout.apexRow = apexRow;
-    layout.groundRow = groundRow;
-    layout.treeSpanRows = treeSpanRows;
-    layout.maxRadiusCols = maxRadiusCols;
-    layout.cellAspect = cellAspect;
-  }
-
-  sampleTierPoint3D(tierIndex, slopeT, localTheta) {
-    const spec = TIER_SPECS[tierIndex];
-    const baseY = lerp(spec.yTop, spec.yBottom, slopeT);
-    const baseConeR = lerp(spec.rTop, spec.rBottom, slopeT);
-    const lobeWave = Math.cos(spec.lobes * localTheta + spec.phase);
-    const fluteAmp = 0.035 + 0.125 * slopeT;
-    const localR = baseConeR * (1 + fluteAmp * lobeWave);
-    const droopY = baseY - lobeWave * 0.011 * slopeT;
-    return {
-      localR,
-      y: droopY,
-      lobeWave
-    };
-  }
-
-  projectCol(rx, rz) {
-    const persp =
-      TREE_CONFIG.CAMERA_DISTANCE /
-      (TREE_CONFIG.CAMERA_DISTANCE - rz * TREE_CONFIG.PERSPECTIVE_STRENGTH);
-    return Math.round(
-      this.layout.centerCol + rx * this.layout.maxRadiusCols * persp
-    );
-  }
-
-  projectRow(y, rz) {
-    const tiltShift = -rz * 0.38;
-    return Math.round(
-      this.layout.groundRow - y * this.layout.treeSpanRows + tiltShift
-    );
-  }
-
   handleSnowflakeCollision(col, row, flakeIndex, depth, flakeZ = 0) {
     if (
       this.scrollProgress < TREE_CONFIG.TIERS_START + 0.03 ||
@@ -569,7 +1147,7 @@ export class AsciiTree3D {
     if (tierCap[sectorIndex] === 0) {
       tierCap[sectorIndex] = 1;
       this.snowGlyph[tierIndex][sectorIndex] =
-        SNOW_CAP_GLYPHS[(flakeIndex + sectorIndex + tierIndex) % SNOW_CAP_GLYPHS.length];
+        SNOW_DUST_CODES[(flakeIndex + sectorIndex + tierIndex) % SNOW_DUST_CODES.length];
       return true;
     }
 
@@ -579,11 +1157,24 @@ export class AsciiTree3D {
     if (tierCap[neighborSector] === 0) {
       tierCap[neighborSector] = 1;
       this.snowGlyph[tierIndex][neighborSector] =
-        SNOW_CAP_GLYPHS[(flakeIndex + neighborSector) % SNOW_CAP_GLYPHS.length];
+        SNOW_DUST_CODES[(flakeIndex + neighborSector) % SNOW_DUST_CODES.length];
       return true;
     }
 
     return (flakeIndex & 3) === 0;
+  }
+
+  syncActiveSnowTiers() {
+    const whorlSpan =
+      (TREE_CONFIG.TIERS_END - TREE_CONFIG.TIERS_START) / this.tierCount;
+    for (let w = 0; w < this.tierCount; w += 1) {
+      const wStart = TREE_CONFIG.TIERS_START + w * whorlSpan * 0.92;
+      const active = this.scrollProgress > wStart + 0.025 ? 1 : 0;
+      if (active === 0 && this.tierWasActive[w] !== 0) {
+        this.snowCap[w].fill(0);
+      }
+      this.tierWasActive[w] = active;
+    }
   }
 
   render(renderer) {
@@ -591,663 +1182,407 @@ export class AsciiTree3D {
       return;
     }
 
-    this.computeLayout(renderer);
-    this.ensureCollisionBuffers(renderer.cols, renderer.rows);
+    const cols = renderer.cols;
+    const rows = renderer.rows;
+    this.ensureCollisionBuffers(cols, rows);
+    this.syncActiveSnowTiers();
 
     for (let g = 0; g < this.giftBounds.length; g += 1) {
-      this.giftBounds[g].visible = false;
-      this.giftBounds[g].progress = 0;
+      const slot = this.giftBounds[g];
+      slot.visible = false;
+      slot.progress = 0;
+      slot.minCol = cols;
+      slot.maxCol = -1;
+      slot.minRow = rows;
+      slot.maxRow = -1;
     }
 
-    if (this.scrollProgress <= 0.004) {
-      for (let t = 0; t < this.tierCount; t += 1) {
-        if (this.tierWasActive[t] !== 0) {
-          this.snowCap[t].fill(0);
-          this.tierWasActive[t] = 0;
-        }
-      }
+    const progress = this.scrollProgress;
+    if (progress <= 0.004) {
       return;
     }
 
-    const cosA = Math.cos(this.angleY);
-    const sinA = Math.sin(this.angleY);
+    const cw = Math.max(1, renderer.cellWidthDevice);
+    const ch = Math.max(1, renderer.cellHeightDevice);
+    const gridPxW = cols * cw;
+    const gridPxH = rows * ch;
+    const fovScale = Math.min(gridPxW * 1.46, gridPxH * 1.18) * TREE_CONFIG.FOV_FACTOR;
+    const centerPxX = gridPxW * 0.5;
+    const centerPxY = gridPxH * 0.52;
+    const invCw = 1 / cw;
+    const invCh = 1 / ch;
 
-    this.renderSnowGround(renderer, cosA, sinA);
-    this.renderTrunk(renderer, cosA, sinA);
-    this.renderNeedleTiers(renderer, cosA, sinA);
-    this.renderAccumulatedSnowCaps(renderer, cosA, sinA);
+    const cosY = Math.cos(this.angleY);
+    const sinY = Math.sin(this.angleY);
+    const pitch = TREE_CONFIG.CAMERA_PITCH;
+    const cosX = Math.cos(pitch);
+    const sinX = Math.sin(pitch);
+    const roll = this.reducedMotion
+      ? 0
+      : Math.sin(this.angleY * 0.75) * TREE_CONFIG.CAMERA_ROLL_AMP;
+    const cosZ = Math.cos(roll);
+    const sinZ = Math.sin(roll);
 
-    if (this.scrollProgress > TREE_CONFIG.GARLAND_START) {
-      this.renderSpiralGarland(renderer, cosA, sinA);
-    }
-    if (this.scrollProgress > TREE_CONFIG.BAUBLES_START) {
-      this.renderBaubles(renderer, cosA, sinA);
-    }
-    if (this.scrollProgress > TREE_CONFIG.STAR_START) {
-      this.renderApexStar(renderer);
-    }
-    if (this.scrollProgress > TREE_CONFIG.GIFTS_START) {
-      this.renderGifts(renderer);
-    }
-  }
+    const giftSwayYaw = this.reducedMotion
+      ? 0
+      : Math.sin(this.elapsed * 1.15) * 0.045;
+    const cosGiftY = Math.cos(giftSwayYaw);
+    const sinGiftY = Math.sin(giftSwayYaw);
 
-  renderSnowGround(renderer, cosA, sinA) {
-    const groundReveal = smoothstep(0.008, 0.1, this.scrollProgress);
-    if (groundReveal <= 0.02) {
-      return;
-    }
+    const keyLx = 0.54;
+    const keyLy = 0.68;
+    const keyLz = -0.49;
 
-    const maxRadius = this.layout.maxRadiusCols;
-    const baseRow = this.layout.groundRow + 1;
-    if (baseRow < 0 || baseRow >= this.layout.rows) {
-      return;
-    }
+    const fillLx = -0.62;
+    const fillLy = -0.25;
+    const fillLz = -0.74;
 
-    const ringExtent = lerp(0.32, 1.16, groundReveal);
-    const steps = Math.max(28, Math.round(maxRadius * 2.8));
+    const hz = -keyLz + 1;
+    const invHLen = 1 / Math.hypot(keyLx, keyLy, hz);
+    const halfLx = keyLx * invHLen;
+    const halfLy = keyLy * invHLen;
+    const halfLz = hz * invHLen;
 
-    for (let i = 0; i < steps; i += 1) {
-      const theta = (i / steps) * TWO_PI;
-      const r = ringExtent * (0.65 + 0.35 * ((i * 7) % 5) * 0.25);
-      const lx = Math.cos(theta) * r;
-      const lz = Math.sin(theta) * r;
-      const rx = lx * cosA + lz * sinA;
-      const rz = -lx * sinA + lz * cosA;
+    const camDist = TREE_CONFIG.CAMERA_DISTANCE;
+    const depthScale = TREE_CONFIG.DEPTH_SCALE_Z;
+    const centerYOffset = -0.04;
 
-      const col = this.projectCol(rx, rz * 0.4);
-      const row = baseRow + (rz > 0.35 ? 1 : 0);
-      if (row < 0 || row >= this.layout.rows) {
+    const pxArr = this.px;
+    const pyArr = this.py;
+    const pzArr = this.pz;
+    const pnxArr = this.pnx;
+    const pnyArr = this.pny;
+    const pnzArr = this.pnz;
+    const paoArr = this.pao;
+    const rStartArr = this.pRevealStart;
+    const rEndArr = this.pRevealEnd;
+    const matArr = this.pMaterial;
+    const giftArr = this.pGiftId;
+    const lidArr = this.pIsLid;
+    const rotArr = this.pRotates;
+    const snowArr = this.pSnowSlot;
+    const twinkleArr = this.pTwinkle;
+
+    const count = this.pointCount;
+
+    for (let i = 0; i < count; i += 1) {
+      const rStart = rStartArr[i];
+      if (progress <= rStart) {
         continue;
       }
 
-      const glyph =
-        i % 5 === 0 ? CODE_TILDE : i % 3 === 0 ? CODE_DOT : CODE_APOSTROPHE;
-      const color =
-        rz > 0.2 ? COLOR_INDEX.SNOW_MID : COLOR_INDEX.SNOW_DIM;
-      renderer.setCell(col, row, glyph, color, rz * 8 - 2);
-    }
-  }
+      const rEnd = rEndArr[i];
+      const localReveal =
+        progress >= rEnd
+          ? 1
+          : (progress - rStart) / Math.max(0.001, rEnd - rStart);
 
-  renderTrunk(renderer, cosA, sinA) {
-    const trunkProgress = smoothstep(
-      TREE_CONFIG.TRUNK_START,
-      TREE_CONFIG.TRUNK_END,
-      this.scrollProgress
+      let px = pxArr[i];
+      let py = pyArr[i];
+      let pz = pzArr[i];
+      const giftId = giftArr[i];
+
+      if (giftId > 0) {
+        if (localReveal < 1) {
+          py -= (1 - localReveal) * 0.22;
+        }
+        if ((this.openedGiftMask & (1 << giftId)) !== 0 && lidArr[i] === 1) {
+          py += 0.085;
+          pz -= 0.045;
+        }
+      } else if (localReveal < 1) {
+        const scaleGrow = 0.35 + 0.65 * localReveal;
+        px *= scaleGrow;
+        pz *= scaleGrow;
+      }
+
+      const py0 = py - centerYOffset;
+      const useTreeRot = rotArr[i] === 1;
+      const cY = useTreeRot ? cosY : cosGiftY;
+      const sY = useTreeRot ? sinY : sinGiftY;
+
+      const x1 = px * cY + pz * sY;
+      const z1 = -px * sY + pz * cY;
+      const y1 = py0;
+
+      const x2 = useTreeRot ? x1 * cosZ - y1 * sinZ : x1;
+      const y2 = useTreeRot ? x1 * sinZ + y1 * cosZ : y1;
+      const z2 = z1;
+
+      const y3 = y2 * cosX - z2 * sinX;
+      const z3 = y2 * sinX + z2 * cosX;
+      const x3 = x2;
+
+      const depth = camDist - z3;
+      if (depth <= 0.45) {
+        continue;
+      }
+
+      const proj = fovScale / depth;
+      const screenX = centerPxX + x3 * proj;
+      const screenY = centerPxY - y3 * proj;
+
+      const col = (screenX * invCw) | 0;
+      const row = (screenY * invCh) | 0;
+      if (col < 0 || col >= cols || row < 0 || row >= rows) {
+        continue;
+      }
+
+      const cellIdx = row * cols + col;
+      const zOut = z3 * depthScale + (giftId > 0 ? 4.5 : 0);
+      if (zOut < renderer.zBuffer[cellIdx]) {
+        continue;
+      }
+
+      const rawNx = pnxArr[i];
+      const rawNy = pnyArr[i];
+      const rawNz = pnzArr[i];
+
+      const nx1 = rawNx * cY + rawNz * sY;
+      const nz1 = -rawNx * sY + rawNz * cY;
+      const ny1 = rawNy;
+
+      const nx2 = useTreeRot ? nx1 * cosZ - ny1 * sinZ : nx1;
+      const ny2 = useTreeRot ? nx1 * sinZ + ny1 * cosZ : ny1;
+      const nz2 = nz1;
+
+      const ny3 = ny2 * cosX - nz2 * sinX;
+      const nz3 = ny2 * sinX + nz2 * cosX;
+      const nx3 = nx2;
+
+      let diffKey = nx3 * keyLx + ny3 * keyLy - nz3 * keyLz;
+      if (diffKey < 0) {
+        diffKey = -diffKey * 0.34;
+      }
+
+      let diffFill = nx3 * fillLx + ny3 * fillLy - nz3 * fillLz;
+      if (diffFill < 0) {
+        diffFill = 0;
+      }
+
+      const absNz = nz3 < 0 ? -nz3 : nz3;
+      const rimBase = 1 - (absNz > 1 ? 1 : absNz);
+      const rim = rimBase * rimBase * 0.5;
+
+      const specDot = nx3 * halfLx + ny3 * halfLy + nz3 * halfLz;
+      let spec = 0;
+      if (specDot > 0) {
+        const s2 = specDot * specDot;
+        const s4 = s2 * s2;
+        const s8 = s4 * s4;
+        const mat = matArr[i];
+        const shininessBoost =
+          mat >= MATERIAL_CONFIG.GARLAND && mat <= MATERIAL_CONFIG.STAR_GOLD
+            ? 0.72
+            : 0.44;
+        spec = s8 * s8 * s2 * shininessBoost;
+      }
+
+      let lum =
+        (0.1 + diffKey * 0.64 + diffFill * 0.2 + rim + spec) * paoArr[i];
+
+      const twinkleSeed = twinkleArr[i];
+      if (twinkleSeed > 0 && !this.reducedMotion) {
+        const pulse = Math.sin(this.elapsed * 3.4 + twinkleSeed + i * 0.03);
+        if (pulse > 0.65) {
+          lum += (pulse - 0.65) * 0.7;
+        }
+      }
+
+      if (giftId > 0 && giftId === this.hoveredGiftId) {
+        lum = lum * 1.24 + 0.12;
+      } else if (localReveal < 0.85) {
+        lum += (1 - localReveal) * 0.18;
+      }
+
+      if (lum < 0.035) {
+        lum = 0.035;
+      } else if (lum > 1) {
+        lum = 1;
+      }
+
+      const rampIdx = clamp((lum * RAMP_MAX_INDEX) | 0, 1, RAMP_MAX_INDEX);
+      const charCode = RAMP_CODES[rampIdx];
+      const colorIndex = getMaterialColorIndex(matArr[i], lum);
+
+      renderer.charBuffer[cellIdx] = charCode;
+      renderer.colorBuffer[cellIdx] = colorIndex;
+      renderer.zBuffer[cellIdx] = zOut;
+      renderer.hitBuffer[cellIdx] = giftId;
+
+      if (giftId >= 1 && giftId <= 3) {
+        const bound = this.giftBounds[giftId - 1];
+        bound.visible = localReveal > 0.35;
+        if (localReveal > bound.progress) {
+          bound.progress = localReveal;
+        }
+        if (col < bound.minCol) {
+          bound.minCol = col;
+        }
+        if (col > bound.maxCol) {
+          bound.maxCol = col;
+        }
+        if (row < bound.minRow) {
+          bound.minRow = row;
+        }
+        if (row > bound.maxRow) {
+          bound.maxRow = row;
+        }
+      }
+
+      const snowSlot = snowArr[i];
+      if (snowSlot >= 0 && z3 >= -0.25 && localReveal > 0.7) {
+        if (zOut >= this.upperBranchZByCell[cellIdx]) {
+          this.upperBranchSlotByCell[cellIdx] = snowSlot;
+          this.upperBranchZByCell[cellIdx] = zOut;
+        }
+        if (row > 0) {
+          const aboveIdx = (row - 1) * cols + col;
+          if (zOut >= this.upperBranchZByCell[aboveIdx]) {
+            this.upperBranchSlotByCell[aboveIdx] = snowSlot;
+            this.upperBranchZByCell[aboveIdx] = zOut;
+          }
+        }
+      }
+    }
+
+    for (let g = 0; g < this.giftBounds.length; g += 1) {
+      const bound = this.giftBounds[g];
+      if (bound.visible && bound.maxCol >= bound.minCol) {
+        bound.centerCol = (bound.minCol + bound.maxCol) >> 1;
+        bound.centerRow = (bound.minRow + bound.maxRow) >> 1;
+        this.fillInteriorGiftHitBox(renderer, bound);
+      } else {
+        bound.visible = false;
+      }
+    }
+
+    this.renderAccumulatedSnowDusting(
+      renderer,
+      cosY,
+      sinY,
+      cosX,
+      sinX,
+      cosZ,
+      sinZ,
+      fovScale,
+      centerPxX,
+      centerPxY,
+      invCw,
+      invCh
     );
-    if (trunkProgress <= 0.005) {
-      return;
-    }
-
-    const maxY = 0.78 * easeOutCubic(trunkProgress);
-    const baseRadius = clamp(2.15 / this.layout.maxRadiusCols, 0.085, 0.16);
-    const vSteps = Math.max(12, Math.ceil(maxY * this.layout.treeSpanRows * 1.45));
-    const angularSteps = 28;
-
-    for (let v = 0; v <= vSteps; v += 1) {
-      const y = (v / vSteps) * maxY;
-      const rootFlare = y < 0.065 ? 1 + (1 - y / 0.065) * 0.48 : 1;
-      const taper = 1 - y * 0.34;
-      const localR = baseRadius * rootFlare * taper;
-
-      for (let a = 0; a < angularSteps; a += 1) {
-        const theta = (a / angularSteps) * TWO_PI;
-        const lx = Math.cos(theta) * localR;
-        const lz = Math.sin(theta) * localR;
-        const rx = lx * cosA + lz * sinA;
-        const rz = -lx * sinA + lz * cosA;
-
-        const col = this.projectCol(rx, rz);
-        const row = this.projectRow(y, rz * 0.35);
-        if (col < 0 || col >= this.layout.cols || row < 0 || row >= this.layout.rows) {
-          continue;
-        }
-
-        const edgeRatio = localR > 1e-4 ? rx / localR : 0;
-        const barkRidge = Math.cos(theta * 4 + y * 5) > 0.28;
-
-        let glyph = CODE_HASH;
-        if (y < 0.055 && edgeRatio < -0.68) {
-          glyph = CODE_SLASH;
-        } else if (y < 0.055 && edgeRatio > 0.68) {
-          glyph = CODE_BACKSLASH;
-        } else if (Math.abs(edgeRatio) > 0.72) {
-          glyph = CODE_PIPE;
-        } else if (rz > 0.02 && barkRidge) {
-          glyph = CODE_H;
-        }
-
-        const zOut = rz * TREE_CONFIG.DEPTH_SCALE_Z;
-        renderer.setCell(col, row, glyph, COLOR_INDEX.TRUNK_BROWN, zOut);
-      }
-    }
   }
 
-  renderNeedleTiers(renderer, cosA, sinA) {
-    const cols = this.layout.cols;
-    const rows = this.layout.rows;
+  fillInteriorGiftHitBox(renderer, bound) {
+    const cols = renderer.cols;
+    const minR = Math.max(0, bound.minRow);
+    const maxR = Math.min(renderer.rows - 1, bound.maxRow);
+    const minC = Math.max(0, bound.minCol);
+    const maxC = Math.min(cols - 1, bound.maxCol);
 
-    for (let t = 0; t < this.tierCount; t += 1) {
-      const spec = TIER_SPECS[t];
-      const tierProgress = smoothstep(
-        spec.revealStart,
-        spec.revealEnd,
-        this.scrollProgress
-      );
+    for (let r = minR; r <= maxR; r += 1) {
+      let rowFirstHit = -1;
+      let rowLastHit = -1;
+      const rowOffset = r * cols;
 
-      if (tierProgress <= 0.01) {
-        if (this.tierWasActive[t] !== 0) {
-          this.snowCap[t].fill(0);
-          this.tierWasActive[t] = 0;
+      for (let c = minC; c <= maxC; c += 1) {
+        if (renderer.hitBuffer[rowOffset + c] === bound.id) {
+          if (rowFirstHit < 0) {
+            rowFirstHit = c;
+          }
+          rowLastHit = c;
         }
-        continue;
       }
 
-      this.tierWasActive[t] = 1;
-      const easedReveal = easeOutCubic(tierProgress);
-      const tierHeight = spec.yTop - spec.yBottom;
-      const vSteps = Math.max(
-        10,
-        Math.ceil(tierHeight * this.layout.treeSpanRows * 1.65)
-      );
-      const aSteps = Math.max(
-        42,
-        Math.ceil(spec.rBottom * this.layout.maxRadiusCols * 6.8)
-      );
-      const canCollectSnow = tierProgress > 0.52;
-
-      for (let v = 0; v <= vSteps; v += 1) {
-        const slopeT = (v / vSteps) * easedReveal;
-        const isLowerSkirt = v >= vSteps - 1;
-        const isExposedShelf =
-          canCollectSnow && slopeT >= 0.42 && slopeT <= 0.88;
-
-        for (let a = 0; a < aSteps; a += 1) {
-          const theta = (a / aSteps) * TWO_PI;
-          const sample = this.sampleTierPoint3D(t, slopeT, theta);
-          const lx = Math.cos(theta) * sample.localR;
-          const lz = Math.sin(theta) * sample.localR;
-
-          const rx = lx * cosA + lz * sinA;
-          const rz = -lx * sinA + lz * cosA;
-
-          const col = this.projectCol(rx, rz);
-          const row = this.projectRow(sample.y, rz);
-          if (col < 0 || col >= cols || row < 0 || row >= rows) {
-            continue;
-          }
-
-          const invR = sample.localR > 1e-4 ? 1 / sample.localR : 1;
-          const nx = rx * invR;
-          const nz = rz * invR;
-          const ribTangent = -Math.sin(spec.lobes * theta + spec.phase) * 0.28;
-          const lightDot =
-            nx * -0.4 + 0.34 + nz * 0.78 + ribTangent * 0.22;
-
-          const zOut = rz * TREE_CONFIG.DEPTH_SCALE_Z;
-          let colorIndex = COLOR_INDEX.PINE_MID;
-          let glyph = CODE_STAR;
-
-          if (rz < -0.14) {
-            colorIndex = COLOR_INDEX.PINE_DEEP;
-            glyph = sample.lobeWave > 0.2 ? CODE_PERCENT : CODE_PLUS;
-          } else {
-            if (nx < -0.74) {
-              glyph = CODE_SLASH;
-            } else if (nx > 0.74) {
-              glyph = CODE_BACKSLASH;
-            } else if (isLowerSkirt && sample.lobeWave > 0.35) {
-              glyph = tierProgress < 0.96 ? CODE_STAR : CODE_CARET;
-            } else if (sample.lobeWave > 0.55) {
-              glyph = (v + a) % 3 === 0 ? CODE_STAR : CODE_CARET;
-            } else if (lightDot > 0.58) {
-              glyph = (a + t) % 2 === 0 ? CODE_STAR : CODE_PLUS;
-            } else {
-              glyph = (v + a) % 2 === 0 ? CODE_AMP : CODE_PERCENT;
-            }
-
-            if (tierProgress < 0.92 && isLowerSkirt) {
-              colorIndex = COLOR_INDEX.PINE_LIGHT;
-            } else if (lightDot > 0.72 || (sample.lobeWave > 0.62 && rz > 0.15)) {
-              colorIndex = COLOR_INDEX.PINE_LIGHT;
-            } else if (lightDot > 0.24) {
-              colorIndex = COLOR_INDEX.PINE_MID;
-            } else {
-              colorIndex = COLOR_INDEX.PINE_DEEP;
-            }
-          }
-
-          const wrote = renderer.setCell(col, row, glyph, colorIndex, zOut);
-
-          if (wrote && isExposedShelf && rz >= -0.18) {
-            const sectorIndex =
-              Math.floor((theta / TWO_PI) * this.angleSectors) %
-              this.angleSectors;
-            const packedSlot = t * this.angleSectors + sectorIndex;
-            const cellIdx = row * cols + col;
-
-            if (zOut >= this.upperBranchZByCell[cellIdx]) {
-              this.upperBranchSlotByCell[cellIdx] = packedSlot;
-              this.upperBranchZByCell[cellIdx] = zOut;
-            }
-
-            if (row > 0) {
-              const aboveIdx = (row - 1) * cols + col;
-              if (zOut >= this.upperBranchZByCell[aboveIdx]) {
-                this.upperBranchSlotByCell[aboveIdx] = packedSlot;
-                this.upperBranchZByCell[aboveIdx] = zOut;
-              }
-            }
+      if (rowFirstHit >= 0 && rowLastHit > rowFirstHit) {
+        for (let c = rowFirstHit + 1; c < rowLastHit; c += 1) {
+          if (renderer.hitBuffer[rowOffset + c] === 0) {
+            renderer.hitBuffer[rowOffset + c] = bound.id;
           }
         }
       }
     }
   }
 
-  renderAccumulatedSnowCaps(renderer, cosA, sinA) {
-    const cols = this.layout.cols;
-    const rows = this.layout.rows;
+  renderAccumulatedSnowDusting(
+    renderer,
+    cosY,
+    sinY,
+    cosX,
+    sinX,
+    cosZ,
+    sinZ,
+    fovScale,
+    centerPxX,
+    centerPxY,
+    invCw,
+    invCh
+  ) {
+    const cols = renderer.cols;
+    const rows = renderer.rows;
+    const camDist = TREE_CONFIG.CAMERA_DISTANCE;
+    const depthScale = TREE_CONFIG.DEPTH_SCALE_Z;
+    const centerYOffset = -0.04;
 
-    for (let t = 0; t < this.tierCount; t += 1) {
-      if (this.tierWasActive[t] === 0) {
+    for (let w = 0; w < this.tierCount; w += 1) {
+      if (this.tierWasActive[w] === 0) {
         continue;
       }
 
-      const spec = TIER_SPECS[t];
-      const tierProgress = smoothstep(
-        spec.revealStart,
-        spec.revealEnd,
-        this.scrollProgress
-      );
-      if (tierProgress <= 0.52) {
-        continue;
-      }
-
-      const tierCap = this.snowCap[t];
-      const tierGlyphs = this.snowGlyph[t];
+      const tierCap = this.snowCap[w];
+      const tierGlyphs = this.snowGlyph[w];
 
       for (let s = 0; s < this.angleSectors; s += 1) {
         if (tierCap[s] === 0) {
           continue;
         }
 
-        const theta = ((s + 0.5) / this.angleSectors) * TWO_PI;
-        const sample = this.sampleTierPoint3D(t, 0.66, theta);
-        const lx = Math.cos(theta) * sample.localR;
-        const lz = Math.sin(theta) * sample.localR;
+        const slot = w * this.angleSectors + s;
+        if (this.snowAnchorValid[slot] === 0) {
+          continue;
+        }
 
-        const rx = lx * cosA + lz * sinA;
-        const rz = -lx * sinA + lz * cosA;
+        const px = this.snowAnchorX[slot];
+        const py0 = this.snowAnchorY[slot] - centerYOffset;
+        const pz = this.snowAnchorZ[slot];
 
-        const col = this.projectCol(rx, rz);
-        const parentRow = this.projectRow(sample.y, rz);
+        const x1 = px * cosY + pz * sinY;
+        const z1 = -px * sinY + pz * cosY;
+
+        const x2 = x1 * cosZ - py0 * sinZ;
+        const y2 = x1 * sinZ + py0 * cosZ;
+
+        const y3 = y2 * cosX - z1 * sinX;
+        const z3 = y2 * sinX + z1 * cosX;
+
+        const depth = camDist - z3;
+        if (depth <= 0.45) {
+          continue;
+        }
+
+        const proj = fovScale / depth;
+        const col = ((centerPxX + x2 * proj) * invCw) | 0;
+        const parentRow = ((centerPxY - y3 * proj) * invCh) | 0;
         const snowRow = parentRow - 1;
+
         if (col < 0 || col >= cols || snowRow < 0 || snowRow >= rows) {
           continue;
         }
 
-        const zOut = rz * TREE_CONFIG.DEPTH_SCALE_Z + 0.35;
-        const snowColor =
-          rz > 0.25
+        const zOut = z3 * depthScale + 0.25;
+        const colorIndex =
+          z3 > 0.22
             ? COLOR_INDEX.FROST_BRIGHT
-            : rz > -0.18
+            : z3 > -0.2
               ? COLOR_INDEX.FROST_PRIMARY
               : COLOR_INDEX.SNOW_MID;
-        const glyphCode = tierGlyphs[s] || CODE_DOT;
 
-        renderer.setCell(col, snowRow, glyphCode, snowColor, zOut);
-      }
-    }
-  }
-
-  evaluateEnvelopeRadius(y) {
-    let bestR = 0.08;
-    for (let t = 0; t < this.tierCount; t += 1) {
-      const spec = TIER_SPECS[t];
-      if (y >= spec.yBottom - 0.015 && y <= spec.yTop + 0.015) {
-        const localT = clamp(
-          (spec.yTop - y) / (spec.yTop - spec.yBottom),
-          0,
-          1
-        );
-        const r = lerp(spec.rTop, spec.rBottom, localT);
-        if (r > bestR) {
-          bestR = r;
-        }
-      }
-    }
-    return bestR;
-  }
-
-  renderSpiralGarland(renderer, cosA, sinA) {
-    const garlandProgress = smoothstep(
-      TREE_CONFIG.GARLAND_START,
-      TREE_CONFIG.GARLAND_END,
-      this.scrollProgress
-    );
-    if (garlandProgress <= 0.01) {
-      return;
-    }
-
-    const startY = 0.16;
-    const endY = lerp(startY, 0.87, garlandProgress);
-    const totalSamples = 132;
-    const activeSamples = Math.max(4, Math.round(totalSamples * garlandProgress));
-    const turns = 3.35;
-
-    for (let strand = 0; strand < 2; strand += 1) {
-      const strandOffset = strand * Math.PI;
-      for (let i = 0; i <= activeSamples; i += 1) {
-        const u = i / totalSamples;
-        const y = lerp(startY, 0.87, u);
-        if (y > endY) {
-          break;
-        }
-
-        const theta = u * turns * TWO_PI + strandOffset;
-        const surfaceR = this.evaluateEnvelopeRadius(y) * 1.045;
-        const sag = Math.sin(u * turns * TWO_PI * 3) * 0.008;
-        const lx = Math.cos(theta) * surfaceR;
-        const lz = Math.sin(theta) * surfaceR;
-
-        const rx = lx * cosA + lz * sinA;
-        const rz = -lx * sinA + lz * cosA;
-
-        const col = this.projectCol(rx, rz);
-        const row = this.projectRow(y + sag, rz);
-        if (
-          col < 0 ||
-          col >= this.layout.cols ||
-          row < 0 ||
-          row >= this.layout.rows
-        ) {
-          continue;
-        }
-
-        const zOut = rz * TREE_CONFIG.DEPTH_SCALE_Z + 0.95;
-        const isBulb = i % 9 === 0;
-        const twinkle = Math.sin(this.elapsed * 4.2 + i * 0.7 + strand * 2.1);
-
-        let glyph = CODE_TILDE;
-        let color = COLOR_INDEX.GOLD_MUTED;
-
-        if (isBulb) {
-          glyph = twinkle > 0.25 ? CODE_STAR : CODE_EQUAL;
-          color =
-            twinkle > 0.45
-              ? COLOR_INDEX.FROST_BRIGHT
-              : strand === 0
-                ? COLOR_INDEX.GOLD_BRIGHT
-                : COLOR_INDEX.CANDLE_AMBER;
-        } else if (i % 3 === 0) {
-          glyph = CODE_EQUAL;
-          color = rz > 0 ? COLOR_INDEX.GOLD_BRIGHT : COLOR_INDEX.GOLD_MUTED;
-        } else if (i % 3 === 1) {
-          glyph = CODE_TILDE;
-          color = rz > 0.1 ? COLOR_INDEX.CANDLE_AMBER : COLOR_INDEX.GOLD_MUTED;
-        } else {
-          glyph = CODE_COLON;
-          color = COLOR_INDEX.GOLD_MUTED;
-        }
-
-        renderer.setCell(col, row, glyph, color, zOut);
-      }
-    }
-  }
-
-  renderBaubles(renderer, cosA, sinA) {
-    const baubleProgress = smoothstep(
-      TREE_CONFIG.BAUBLES_START,
-      TREE_CONFIG.BAUBLES_END,
-      this.scrollProgress
-    );
-    if (baubleProgress <= 0.01) {
-      return;
-    }
-
-    const cols = this.layout.cols;
-    const rows = this.layout.rows;
-
-    for (let i = 0; i < this.baubleCount; i += 1) {
-      if (baubleProgress < this.baubleOrder[i]) {
-        continue;
-      }
-
-      const tierIndex = this.baubleTier[i];
-      const slopeT = this.baubleSlopeT[i];
-      const theta = this.baubleAngle[i];
-      const sample = this.sampleTierPoint3D(tierIndex, slopeT, theta);
-      const ornamentR = sample.localR * 1.055;
-
-      const lx = Math.cos(theta) * ornamentR;
-      const lz = Math.sin(theta) * ornamentR;
-      const rx = lx * cosA + lz * sinA;
-      const rz = -lx * sinA + lz * cosA;
-
-      const col = this.projectCol(rx, rz);
-      const row = this.projectRow(sample.y - 0.006, rz);
-      if (col < 0 || col >= cols || row < 0 || row >= rows) {
-        continue;
-      }
-
-      const twinkle = Math.sin(this.elapsed * 3.2 + this.baublePhase[i]);
-      let glyph = this.baubleGlyph[i];
-      let color = this.baubleColor[i];
-
-      if (glyph === CODE_STAR && twinkle < -0.25) {
-        glyph = CODE_PLUS;
-      } else if (twinkle > 0.86 && !this.reducedMotion) {
-        color = COLOR_INDEX.FROST_BRIGHT;
-      }
-
-      const zOut = rz * TREE_CONFIG.DEPTH_SCALE_Z + 1.4;
-      renderer.setCell(col, row, glyph, color, zOut);
-    }
-  }
-
-  renderApexStar(renderer) {
-    const starProgress = smoothstep(
-      TREE_CONFIG.STAR_START,
-      TREE_CONFIG.STAR_END,
-      this.scrollProgress
-    );
-    if (starProgress <= 0.02) {
-      return;
-    }
-
-    const cx = this.layout.centerCol;
-    const cy = Math.max(2, this.layout.apexRow);
-    const zStar = 15.5;
-    const pulse = this.reducedMotion ? 0.5 : Math.sin(this.elapsed * 3.8);
-    const spinPhase = Math.cos(this.angleY * 2);
-
-    const coreGlyph = pulse > 0.35 ? CODE_AT : CODE_STAR;
-    renderer.setCell(cx, cy, coreGlyph, COLOR_INDEX.FROST_BRIGHT, zStar + 0.5);
-
-    if (starProgress > 0.25) {
-      renderer.setCell(cx, cy - 1, CODE_PIPE, COLOR_INDEX.GOLD_BRIGHT, zStar);
-      renderer.setCell(cx, cy + 1, CODE_PIPE, COLOR_INDEX.GOLD_BRIGHT, zStar);
-      renderer.setCell(cx - 1, cy, CODE_DASH, COLOR_INDEX.GOLD_BRIGHT, zStar);
-      renderer.setCell(cx + 1, cy, CODE_DASH, COLOR_INDEX.GOLD_BRIGHT, zStar);
-    }
-
-    if (starProgress > 0.55) {
-      const wingSpan = Math.abs(spinPhase) > 0.35 ? 2 : 1;
-      if (wingSpan === 2) {
-        renderer.setCell(cx - 2, cy, CODE_DASH, COLOR_INDEX.GOLD_BRIGHT, zStar);
-        renderer.setCell(cx + 2, cy, CODE_DASH, COLOR_INDEX.GOLD_BRIGHT, zStar);
-      }
-
-      const diagColor =
-        pulse > 0 ? COLOR_INDEX.FROST_BRIGHT : COLOR_INDEX.CANDLE_AMBER;
-      renderer.setCell(cx - 1, cy - 1, CODE_BACKSLASH, diagColor, zStar);
-      renderer.setCell(cx + 1, cy - 1, CODE_SLASH, diagColor, zStar);
-      renderer.setCell(cx - 1, cy + 1, CODE_SLASH, diagColor, zStar);
-      renderer.setCell(cx + 1, cy + 1, CODE_BACKSLASH, diagColor, zStar);
-    }
-
-    if (starProgress > 0.82 && cy >= 2) {
-      const shimmerGlyph = pulse > 0.15 ? CODE_STAR : CODE_DOT;
-      renderer.setCell(
-        cx - 3,
-        cy,
-        shimmerGlyph,
-        COLOR_INDEX.GOLD_MUTED,
-        zStar - 0.2
-      );
-      renderer.setCell(
-        cx + 3,
-        cy,
-        shimmerGlyph,
-        COLOR_INDEX.GOLD_MUTED,
-        zStar - 0.2
-      );
-      renderer.setCell(
-        cx,
-        cy - 2,
-        CODE_DOT,
-        COLOR_INDEX.FROST_PRIMARY,
-        zStar - 0.2
-      );
-    }
-  }
-
-  renderGifts(renderer) {
-    const cols = this.layout.cols;
-    const rows = this.layout.rows;
-    const useWideArt = cols >= 66 && rows >= 34;
-    const giftCatalog = useWideArt ? WIDE_GIFT_ART : COMPACT_GIFT_ART;
-
-    const minSpacing = useWideArt ? 14 : 11;
-    const spreadCols = Math.max(
-      minSpacing,
-      Math.min(
-        Math.round(this.layout.maxRadiusCols * 0.82),
-        Math.floor((cols - 14) * 0.42)
-      )
-    );
-
-    for (let g = 0; g < giftCatalog.length; g += 1) {
-      const gift = giftCatalog[g];
-      const giftProgress = smoothstep(
-        gift.revealStart,
-        gift.revealEnd,
-        this.scrollProgress
-      );
-      const boundSlot = this.giftBounds[g];
-      boundSlot.progress = giftProgress;
-
-      if (giftProgress <= 0.03) {
-        boundSlot.visible = false;
-        continue;
-      }
-
-      const isOpened = this.isGiftOpened(gift.id);
-      const isHovered = this.hoveredGiftId === gift.id;
-      const lines = isOpened ? gift.openedLines : gift.closedLines;
-      const boxHeight = lines.length;
-      const boxWidth = lines[0].length;
-
-      const anchorCenterCol = Math.round(
-        this.layout.centerCol + gift.offsetRatioX * spreadCols
-      );
-      const leftCol = clamp(
-        Math.round(anchorCenterCol - boxWidth * 0.5),
-        1,
-        Math.max(1, cols - boxWidth - 1)
-      );
-
-      const targetBottomRow = Math.min(
-        rows - 2,
-        this.layout.groundRow + 2 + gift.rowOffset
-      );
-      const riseOffset = Math.round((1 - easeOutCubic(giftProgress)) * 3);
-      const topRow = clamp(
-        targetBottomRow - boxHeight + 1 + riseOffset,
-        2,
-        Math.max(2, rows - boxHeight - 1)
-      );
-      const visibleRowCount = Math.max(
-        1,
-        Math.ceil(boxHeight * easeOutCubic(giftProgress))
-      );
-      const firstRowOffset = boxHeight - visibleRowCount;
-
-      boundSlot.visible = giftProgress > 0.45;
-      boundSlot.minCol = leftCol;
-      boundSlot.maxCol = leftCol + boxWidth - 1;
-      boundSlot.minRow = topRow + firstRowOffset;
-      boundSlot.maxRow = topRow + boxHeight - 1;
-      boundSlot.centerCol = Math.round(leftCol + boxWidth * 0.5);
-      boundSlot.centerRow = Math.round(topRow + boxHeight * 0.5);
-
-      const pulse = this.reducedMotion
-        ? 0
-        : Math.sin(this.elapsed * 3.6 + gift.id * 1.7);
-
-      for (let r = firstRowOffset; r < boxHeight; r += 1) {
-        const line = lines[r];
-        const row = topRow + r;
-        if (row < 0 || row >= rows) {
-          continue;
-        }
-
-        for (let c = 0; c < boxWidth; c += 1) {
-          const col = leftCol + c;
-          if (col < 0 || col >= cols) {
-            continue;
-          }
-
-          const code = line.charCodeAt(c);
-          if (code === CODE_SPACE) {
-            if (r >= 1) {
-              const index = row * cols + col;
-              if (gift.zBase >= renderer.zBuffer[index]) {
-                renderer.charBuffer[index] = CODE_SPACE;
-                renderer.colorBuffer[index] = COLOR_INDEX.VOID;
-                renderer.zBuffer[index] = gift.zBase;
-                renderer.hitBuffer[index] = gift.id;
-              }
-            }
-            continue;
-          }
-
-          let colorIndex = gift.boxColor;
-          if (r === 0 || isRibbonGlyphCode(code)) {
-            colorIndex =
-              isHovered || pulse > 0.68
-                ? COLOR_INDEX.FROST_BRIGHT
-                : gift.ribbonColor;
-          } else if (isHovered) {
-            colorIndex = COLOR_INDEX.GOLD_BRIGHT;
-          }
-
-          renderer.setCell(
-            col,
-            row,
-            code,
-            colorIndex,
-            gift.zBase + (r === 0 ? 0.2 : 0),
-            gift.id
-          );
-        }
-      }
-
-      if (isHovered && topRow >= 1) {
         renderer.setCell(
-          leftCol - 1,
-          boundSlot.centerRow,
-          62,
-          COLOR_INDEX.GOLD_BRIGHT,
-          gift.zBase + 0.5,
-          gift.id
-        );
-        renderer.setCell(
-          leftCol + boxWidth,
-          boundSlot.centerRow,
-          60,
-          COLOR_INDEX.GOLD_BRIGHT,
-          gift.zBase + 0.5,
-          gift.id
+          col,
+          snowRow,
+          tierGlyphs[s] || 46,
+          colorIndex,
+          zOut
         );
       }
     }
