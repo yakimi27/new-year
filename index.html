@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#05080c">
+  <title>ASCII Новий Рік 2027</title>
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/modals.css">
+</head>
+<body class="is-scroll-locked">
+  <main id="scroll-track" class="scroll-track is-locked">
+    <section id="stage-viewport" class="stage-viewport" aria-label="Новорічна ASCII сцена">
+      <canvas id="ascii-stage" class="ascii-stage"></canvas>
+      <div id="siri-edge-aura" class="siri-edge-aura" aria-hidden="true"></div>
+      <div id="stage-hud" class="stage-hud" aria-live="polite">
+        <span id="stage-status-badge" class="stage-status-badge" hidden></span>
+      </div>
+    </section>
+  </main>
+
+  <div
+    id="entry-modal"
+    class="ascii-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="entry-modal-title"
+    aria-describedby="entry-modal-desc"
+  >
+    <div class="ascii-window">
+      <div class="ascii-edge-row" aria-hidden="true">
+        <span>+</span><span class="ascii-edge-fill">================================================================================</span><span>+</span>
+      </div>
+
+      <div class="ascii-body-row">
+        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
+        <div class="ascii-window-inner">
+          <p class="ascii-ornament" aria-hidden="true">* . * . [ 2026 -&gt; 2027 ] . * . *</p>
+          <h1 id="entry-modal-title" class="ascii-title">Хто завітав на свято?</h1>
+          <p id="entry-modal-desc" class="ascii-subtitle">
+            Введи своє ім'я, щоб запустити новорічну ASCII-магію та відкрити святкове привітання.
+          </p>
+        </div>
+        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
+      </div>
+
+      <div class="ascii-edge-row ascii-edge-muted" aria-hidden="true">
+        <span>+</span><span class="ascii-edge-fill">--------------------------------------------------------------------------------</span><span>+</span>
+      </div>
+
+      <div class="ascii-body-row">
+        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
+        <div class="ascii-window-inner">
+          <form id="entry-form" class="ascii-form" novalidate>
+            <label for="visitor-name-input" class="ascii-label">&gt; Твоє ім'я:</label>
+            <div id="entry-input-shell" class="ascii-input-shell">
+              <span class="ascii-input-bracket" aria-hidden="true">[</span>
+              <input
+                id="visitor-name-input"
+                name="visitorName"
+                type="text"
+                class="ascii-input"
+                placeholder="Введи своє ім'я..."
+                maxlength="40"
+                autocomplete="given-name"
+                autocapitalize="words"
+                spellcheck="false"
+                enterkeyhint="go"
+                required
+                aria-describedby="entry-error"
+              >
+              <span class="ascii-input-bracket" aria-hidden="true">]</span>
+            </div>
+
+            <p id="entry-error" class="ascii-error" role="alert" hidden></p>
+
+            <div class="ascii-actions">
+              <button id="entry-submit-btn" type="submit" class="ascii-button">
+                [ ПРОДОВЖИТИ ]
+              </button>
+            </div>
+            <p class="ascii-hint">Натисни Enter або кнопку вище</p>
+          </form>
+        </div>
+        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
+      </div>
+
+      <div class="ascii-edge-row" aria-hidden="true">
+        <span>+</span><span class="ascii-edge-fill">================================================================================</span><span>+</span>
+      </div>
+    </div>
+  </div>
+
+  <div
+    id="wish-modal"
+    class="ascii-modal-backdrop is-hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="wish-modal-title"
+    aria-describedby="wish-modal-body"
+    hidden
+  >
+    <div class="ascii-window ascii-window-wish">
+      <div class="ascii-edge-row" aria-hidden="true">
+        <span>+</span><span class="ascii-edge-fill">================================================================================</span><span>+</span>
+      </div>
+
+      <div class="ascii-body-row">
+        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
+        <div class="ascii-window-inner">
+          <p id="wish-modal-ribbon" class="ascii-ornament" aria-hidden="true">* ~ * ~ [ ПОДАРУНОК ] ~ * ~ *</p>
+          <h2 id="wish-modal-title" class="ascii-title">З Новим 2027 роком!</h2>
+          <p id="wish-modal-headline" class="ascii-wish-headline"></p>
+        </div>
+        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
+      </div>
+
+      <div class="ascii-edge-row ascii-edge-muted" aria-hidden="true">
+        <span>+</span><span class="ascii-edge-fill">--------------------------------------------------------------------------------</span><span>+</span>
+      </div>
+
+      <div class="ascii-body-row">
+        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
+        <div class="ascii-window-inner">
+          <p id="wish-modal-body" class="ascii-wish-body"></p>
+          <div class="ascii-actions">
+            <button id="wish-modal-close" type="button" class="ascii-button">
+              [ ЗАКРИТИ ]
+            </button>
+          </div>
+        </div>
+        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
+      </div>
+
+      <div class="ascii-edge-row" aria-hidden="true">
+        <span>+</span><span class="ascii-edge-fill">================================================================================</span><span>+</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
