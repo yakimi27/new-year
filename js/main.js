@@ -1,5 +1,6 @@
 import { DOM_IDS, EVENTS, FRAME_CONFIG, UI_COPY_UK } from "./config.js";
 import { AsciiGridRenderer } from "./grid-renderer.js";
+import { IntroSequence } from "./intro-sequence.js";
 import { AsciiSnowfall } from "./snow.js";
 import { hasValidVisitorLetters, resolveVisitorProfile } from "./visitor.js";
 
@@ -11,7 +12,8 @@ const appState = {
   rafId: 0,
   lastFrameTime: 0,
   gridRenderer: null,
-  snowfall: null
+  snowfall: null,
+  introSequence: null
 };
 
 const visitorListeners = new Set();
@@ -37,6 +39,10 @@ export function getSnowfall() {
   return appState.snowfall;
 }
 
+export function getIntroSequence() {
+  return appState.introSequence;
+}
+
 export function setPageScrollLocked(locked) {
   appState.isScrollLocked = Boolean(locked);
   const scrollTrack = document.getElementById(DOM_IDS.SCROLL_TRACK);
@@ -47,15 +53,48 @@ export function setPageScrollLocked(locked) {
   }
 }
 
+function readNormalizedScrollProgress() {
+  if (appState.isScrollLocked) {
+    return 0;
+  }
+  const scrollTrack = document.getElementById(DOM_IDS.SCROLL_TRACK);
+  const viewportHeight = window.innerHeight || 1;
+  const trackHeight = scrollTrack
+    ? scrollTrack.offsetHeight || document.documentElement.scrollHeight
+    : document.documentElement.scrollHeight;
+  const maxScroll = Math.max(1, trackHeight - viewportHeight);
+  const rawProgress = (window.scrollY || window.pageYOffset || 0) / maxScroll;
+  if (rawProgress <= 0) {
+    return 0;
+  }
+  if (rawProgress >= 1) {
+    return 1;
+  }
+  return rawProgress;
+}
+
+function syncScrollProgressToScene() {
+  if (!appState.introSequence) {
+    return;
+  }
+  appState.introSequence.setScrollProgress(readNormalizedScrollProgress());
+}
+
 function renderSceneFrame() {
   const renderer = appState.gridRenderer;
   const snowfall = appState.snowfall;
+  const intro = appState.introSequence;
   if (!renderer) {
     return;
   }
   renderer.clear();
-  if (appState.isSceneActive && snowfall) {
-    snowfall.render(renderer);
+  if (appState.isSceneActive) {
+    if (snowfall) {
+      snowfall.render(renderer);
+    }
+    if (intro) {
+      intro.render(renderer);
+    }
   }
   renderer.render();
 }
@@ -73,8 +112,13 @@ function stepAnimationFrame(timestamp) {
   }
   appState.lastFrameTime = timestamp;
 
+  syncScrollProgressToScene();
+
   if (appState.snowfall) {
     appState.snowfall.update(dt);
+  }
+  if (appState.introSequence) {
+    appState.introSequence.update(dt);
   }
   renderSceneFrame();
 
@@ -113,6 +157,11 @@ function handleViewportResize() {
   renderSceneFrame();
 }
 
+function handleIntroScrollUnlock() {
+  setPageScrollLocked(false);
+  window.dispatchEvent(new CustomEvent(EVENTS.INTRO_UNLOCKED));
+}
+
 function bindMotionAndVisibilityWatchers() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
@@ -125,8 +174,12 @@ function bindMotionAndVisibilityWatchers() {
   if (typeof window.matchMedia === "function") {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const syncMotionPreference = () => {
+      const reduced = motionQuery.matches;
       if (appState.snowfall) {
-        appState.snowfall.setReducedMotion(motionQuery.matches);
+        appState.snowfall.setReducedMotion(reduced);
+      }
+      if (appState.introSequence) {
+        appState.introSequence.setReducedMotion(reduced);
       }
     };
     syncMotionPreference();
@@ -139,6 +192,7 @@ function bindMotionAndVisibilityWatchers() {
 function initAsciiEngine() {
   const canvasEl = document.getElementById(DOM_IDS.ASCII_STAGE);
   const stageViewportEl = document.getElementById(DOM_IDS.STAGE_VIEWPORT);
+  const auraEl = document.getElementById(DOM_IDS.SIRI_EDGE_AURA);
   if (!canvasEl) {
     return;
   }
@@ -147,11 +201,18 @@ function initAsciiEngine() {
   const snowfall = new AsciiSnowfall();
   snowfall.syncGridSize(renderer.cols, renderer.rows);
 
+  const introSequence = new IntroSequence({
+    auraElement: auraEl,
+    onScrollUnlock: handleIntroScrollUnlock
+  });
+
   appState.gridRenderer = renderer;
   appState.snowfall = snowfall;
+  appState.introSequence = introSequence;
 
   bindMotionAndVisibilityWatchers();
 
+  window.addEventListener("scroll", syncScrollProgressToScene, { passive: true });
   window.addEventListener("resize", handleViewportResize, { passive: true });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", handleViewportResize, { passive: true });
@@ -208,13 +269,12 @@ function closeEntryModal(modalEl, inputEl) {
   }, 230);
 }
 
-function updateStageStatusBadge(visitorProfile) {
+function hideStageStatusBadge() {
   const badgeEl = document.getElementById(DOM_IDS.STAGE_STATUS_BADGE);
-  if (!badgeEl || !visitorProfile) {
-    return;
+  if (badgeEl) {
+    badgeEl.hidden = true;
+    badgeEl.textContent = "";
   }
-  badgeEl.textContent = `${UI_COPY_UK.STAGE_READY_PREFIX}${visitorProfile.displayName}${UI_COPY_UK.STAGE_READY_SUFFIX}`;
-  badgeEl.hidden = false;
 }
 
 function notifyVisitorEntered(visitorProfile) {
@@ -300,7 +360,10 @@ function initEntryModal() {
     clearEntryValidationError(errorEl, inputShell, inputEl);
     appState.visitor = visitorProfile;
     closeEntryModal(modalEl, inputEl);
-    updateStageStatusBadge(visitorProfile);
+    hideStageStatusBadge();
+    if (appState.introSequence) {
+      appState.introSequence.start(visitorProfile);
+    }
     startSceneLoop();
     notifyVisitorEntered(visitorProfile);
   });

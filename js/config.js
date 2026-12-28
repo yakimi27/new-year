@@ -1,5 +1,6 @@
 export const EVENTS = Object.freeze({
-  VISITOR_ENTERED: "visitor:entered"
+  VISITOR_ENTERED: "visitor:entered",
+  INTRO_UNLOCKED: "intro:unlocked"
 });
 
 export const DOM_IDS = Object.freeze({
@@ -23,7 +24,16 @@ export const DOM_IDS = Object.freeze({
 export const UI_COPY_UK = Object.freeze({
   EMPTY_NAME_ERROR: "[!] Будь ласка, введи своє ім'я літерами, щоб продовжити.",
   STAGE_READY_PREFIX: "[ ГІСТЬ: ",
-  STAGE_READY_SUFFIX: " | НОВОРІЧНА СЦЕНА АКТИВНА ]"
+  STAGE_READY_SUFFIX: " | НОВОРІЧНА СЦЕНА АКТИВНА ]",
+  BLAST_GREETING_FULL: "Вітаю з новим роком!",
+  BLAST_GREETING_LINE_1: "Вітаю з",
+  BLAST_GREETING_LINE_2: "новим роком!",
+  PERSONAL_SUBLINE_PREFIX: "~ Зі святом, ",
+  PERSONAL_SUBLINE_SUFFIX: "! ~",
+  SCROLL_CUE_WIDE: "* ~ [ v ГОРТАЙ ВНИЗ v ] ~ *",
+  SCROLL_CUE_COMPACT: "[ v ГОРТАЙ ВНИЗ v ]",
+  SCROLL_CUE_SOFT_WIDE: ". ~ [ v ГОРТАЙ ВНИЗ v ] ~ .",
+  SCROLL_CUE_SOFT_COMPACT: "[ . ГОРТАЙ ВНИЗ . ]"
 });
 
 export const VISITOR_MAX_LENGTH = 40;
@@ -101,6 +111,27 @@ export const SNOW_CONFIG = Object.freeze({
   MAX_SWAY_FREQ: 2.15,
   FAR_Z_MIN: -28,
   NEAR_Z_MAX: 32
+});
+
+export const INTRO_CONFIG = Object.freeze({
+  PRELUDE_END: 1.0,
+  REVEAL_END: 2.4,
+  MORPH_END: 3.2,
+  BLAST_END: 5.4,
+  MORPH_SNAP_RATIO: 0.56,
+  GREETING_START_RATIO: 0.2,
+  GREETING_LOCK_RATIO: 0.68,
+  REDUCED_MOTION_TIME_SCALE: 1.35,
+  LARGE_DIGIT_MIN_COLS: 72,
+  LARGE_DIGIT_MIN_ROWS: 34,
+  SINGLE_LINE_GREETING_MIN_COLS: 68,
+  SCROLL_FADE_END: 0.14,
+  Z_SHOCKWAVE: 42,
+  Z_BORDER_RIPPLE: 48,
+  Z_ORNAMENT: 56,
+  Z_DIGITS: 62,
+  Z_SPARKS: 68,
+  Z_SCROLL_CUE: 74
 });
 
 export const FRAME_CONFIG = Object.freeze({
