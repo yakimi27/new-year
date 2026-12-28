@@ -18,15 +18,15 @@ Implement the high-performance 2D `<canvas>` monospace character-grid renderer w
 
 ## Implementation Checklist
 
-- [ ] Implement `js/grid-renderer.js`:
+- [x] Implement `js/grid-renderer.js`:
   - Compute adaptive character cell dimensions and `(cols, rows)` grid resolution from viewport size (`~48-64` cols on mobile portrait `< 600px`, `~90-150` cols on tablet/desktop) scaled sharply by `Math.min(window.devicePixelRatio || 1, 2)`.
   - Pre-render printable ASCII characters (`0x20`–`0x7E`) across the project's indexed color palette onto an offscreen glyph atlas canvas so per-frame drawing blits glyphs with zero text-shaping overhead (plus clean batched `fillText` support for centered Ukrainian Cyrillic banner lines).
   - Pre-allocate reusable `Uint16Array` (`charBuffer`), `Uint8Array` (`colorBuffer`), `Float32Array` (`zBuffer`), and `Uint8Array` (`hitBuffer`) only on initial load and viewport resize — zero per-frame array allocations.
-- [ ] Implement `js/snow.js`:
+- [x] Implement `js/snow.js`:
   - Fixed-size typed particle pool (`Float32Array` for `x`, `y`, `vy`, `swayPhase`, `depth`, and `Uint16Array` for ASCII glyph codes `.`, `*`, `+`, `'`, `` ` ``).
   - Smooth vertical fall + gentle sinusoidal horizontal wind drift (`dt`-independent).
   - Expose a collision hook (`onSnowflakeCheckCollision(col, row, flakeIndex)`) so Task 04 can intercept snowflakes landing on exposed 3D tree branches.
-- [ ] Wire `requestAnimationFrame` loop in `js/main.js` with `dt` clamping (`Math.min(dt, 0.05)`) and `visibilitychange` pause/resume so background tabs consume zero CPU/battery.
+- [x] Wire `requestAnimationFrame` loop in `js/main.js` with `dt` clamping (`Math.min(dt, 0.05)`) and `visibilitychange` pause/resume so background tabs consume zero CPU/battery.
 
 ## Acceptance Criteria
 
