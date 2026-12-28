@@ -1,6 +1,7 @@
 export const EVENTS = Object.freeze({
   VISITOR_ENTERED: "visitor:entered",
-  INTRO_UNLOCKED: "intro:unlocked"
+  INTRO_UNLOCKED: "intro:unlocked",
+  SCROLL_PROGRESS: "stage:scroll-progress"
 });
 
 export const DOM_IDS = Object.freeze({
@@ -137,4 +138,33 @@ export const INTRO_CONFIG = Object.freeze({
 export const FRAME_CONFIG = Object.freeze({
   MAX_DELTA_SECONDS: 0.05,
   INITIAL_DELTA_SECONDS: 0.016
+});
+
+export const SCROLL_CONFIG = Object.freeze({
+  SMOOTHING_RATE: 13.5,
+  REDUCED_MOTION_SMOOTHING_RATE: 24,
+  SNAP_EPSILON: 0.00035
+});
+
+export const TREE_CONFIG = Object.freeze({
+  ROTATION_SPEED_RAD: 0.44,
+  REDUCED_MOTION_ROTATION_RAD: 0.18,
+  CAMERA_DISTANCE: 4.2,
+  PERSPECTIVE_STRENGTH: 0.52,
+  DEPTH_SCALE_Z: 16,
+  TIER_COUNT: 6,
+  SNOW_ANGLE_SECTORS: 36,
+  GIFT_COUNT: 3,
+  TRUNK_START: 0.01,
+  TRUNK_END: 0.18,
+  TIERS_START: 0.18,
+  TIERS_END: 0.58,
+  GARLAND_START: 0.58,
+  GARLAND_END: 0.72,
+  BAUBLES_START: 0.63,
+  BAUBLES_END: 0.77,
+  STAR_START: 0.73,
+  STAR_END: 0.8,
+  GIFTS_START: 0.8,
+  GIFTS_END: 0.98
 });
