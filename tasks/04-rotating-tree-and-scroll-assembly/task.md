@@ -19,11 +19,11 @@ Implement the sticky scroll-driven 3D ASCII Christmas tree that slowly rotates c
 
 ## Implementation Checklist
 
-- [ ] Implement `js/scroll-controller.js`:
+- [x] Implement `js/scroll-controller.js`:
   - Manage `#scroll-track` (`height: 450dvh`) and `#stage-viewport` (`position: sticky; top: 0; height: 100dvh`).
   - Compute smoothed normalized `scrollProgress` (`0.00` -> `1.00`) from `window.scrollY` via passive scroll listener so both desktop mouse wheel/trackpad and mobile native touch-momentum scrolling drive the scene effortlessly while the viewport stays pinned.
   - Fade/dissolve the `"Вітаю з новим роком!"` blast headline gracefully as `scrollProgress` leaves `0.00` so the center stage clears for the tree.
-- [ ] Implement 3D cylindrical/conical ASCII tree geometry & Z-buffered projection in `js/tree-3d.js`:
+- [x] Implement 3D cylindrical/conical ASCII tree geometry & Z-buffered projection in `js/tree-3d.js`:
   - Continuous slow axial rotation (`angleY += rotationSpeed * dt`, ~`0.35 - 0.55 rad/s`).
   - Perspective or orthographic-with-depth projection writing into `charBuffer`, `colorBuffer`, and `zBuffer` with front/back shading luminance glyphs.
   - **Progressive Scroll Assembly Timeline**:
@@ -31,7 +31,7 @@ Implement the sticky scroll-driven 3D ASCII Christmas tree that slowly rotates c
     2. `0.18 - 0.58` (**Needle Layers**): `5-7` stacked conical branch tiers appear sequentially layer by layer (`*`, `^`, `/`, `\`, `&`, `%`, `+` shaded in pine greens).
     3. `0.58 - 0.80` (**Garland, Baubles & Star**): Spiral 3D garland (`~`, `=`, `:`), colorful ornaments/baubles (`o`, `@`, `0`, `*`), twinkling lights, and the crowning apex ASCII star materialize on the rotating tree.
     4. `0.80 - 1.00` (**Gifts Under the Tree**): `3-4` distinct wrapped ASCII gift boxes (`+---+`, `|[o]|`, `|___|`) with ribbons assemble beneath the lower branches, writing their gift IDs (`1..N`) into `hitBuffer` for Task 05 interactivity.
-- [ ] Implement **Thin 3D Snow Accumulation** on the tree:
+- [x] Implement **Thin 3D Snow Accumulation** on the tree:
   - Maintain a bounded tree-local array `snowCap[tierIndex][angleSector]` (max thickness = `1` cell).
   - Connect `js/snow.js` collision detection to exposed upper-surface needle cells of currently assembled tiers: when a falling snowflake lands on an upper branch cell, reset the snowflake to the top of the sky and set the corresponding 3D `snowCap` slot to `1`.
   - Project active `snowCap` slots `1` cell above their parent branch coordinate using bright white snow characters (`.`, `~`, `*`) so the thin layer of accumulated snow rotates naturally in 3D with the tree.
