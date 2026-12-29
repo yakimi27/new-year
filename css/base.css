@@ -78,6 +78,11 @@ body.is-scroll-locked {
   height: 680dvh;
 }
 
+.scroll-track.has-heart-finale {
+  height: 910vh;
+  height: 910dvh;
+}
+
 .scroll-track.is-locked {
   height: 100vh;
   height: 100dvh;

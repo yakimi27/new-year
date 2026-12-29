@@ -615,15 +615,17 @@
   margin-bottom: 0.65rem;
 }
 
-.santa-actions {
-  display: flex;
-  justify-content: center;
+.santa-scroll-hint {
+  color: var(--fg-gold);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  margin-top: 0.25rem;
+  user-select: none;
 }
 
-.santa-replay-btn {
-  min-height: 2.3rem;
-  padding: 0.35rem 0.9rem;
-  pointer-events: auto;
+.ascii-stage.has-heart-hover {
+  cursor: pointer;
 }
 
 @media (max-width: 719px) {
@@ -657,9 +659,5 @@
     min-height: 4.2em;
     font-size: 0.9rem;
     line-height: 1.5;
-  }
-
-  .santa-replay-btn {
-    width: auto;
   }
 }

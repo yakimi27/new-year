@@ -1,4 +1,4 @@
-import { DOM_IDS, FINALE_CONFIG, UI_COPY_UK } from "./config.js";
+import { DOM_IDS, EVENTS, FINALE_CONFIG, UI_COPY_UK } from "./config.js";
 import { EntryParallax3D } from "./entry-3d.js";
 
 const VOWELS_OPEN = new Set([
@@ -37,15 +37,17 @@ export class SantaSpeechUiController {
 
     this.bubbleEl = document.getElementById(DOM_IDS.SANTA_BUBBLE);
     this.textEl = document.getElementById(DOM_IDS.SANTA_SPEECH_TEXT);
-    this.replayBtn = document.getElementById(DOM_IDS.SANTA_REPLAY_BTN);
+    this.scrollHintEl = document.getElementById("santa-scroll-hint");
     this.statusEl = document.getElementById(DOM_IDS.SANTA_SPEECH_STATUS);
 
     this.fullText = UI_COPY_UK.SANTA_SPEECH_TEXT;
     this.reducedMotion = false;
     this.finaleProgress = 0;
+    this.heartProgress = 0;
 
     this.isVisible = false;
     this.hasCompletedOnce = false;
+    this.hasDispatchedDone = false;
     this.isTyping = false;
     this.typedLength = 0;
     this.nextCharTimer = 0;
@@ -63,11 +65,8 @@ export class SantaSpeechUiController {
       autoStart: false
     });
 
-    if (this.replayBtn) {
-      this.replayBtn.textContent = UI_COPY_UK.SANTA_REPLAY_LABEL;
-      this.replayBtn.addEventListener("click", () => {
-        this.replaySpeech();
-      });
+    if (this.scrollHintEl) {
+      this.scrollHintEl.textContent = UI_COPY_UK.HEART_SCROLL_CUE;
     }
   }
 
@@ -80,7 +79,9 @@ export class SantaSpeechUiController {
 
   reset() {
     this.finaleProgress = 0;
+    this.heartProgress = 0;
     this.hasCompletedOnce = false;
+    this.hasDispatchedDone = false;
     this.isTyping = false;
     this.typedLength = 0;
     this.nextCharTimer = 0;
@@ -89,8 +90,8 @@ export class SantaSpeechUiController {
     if (this.textEl) {
       this.textEl.textContent = "";
     }
-    if (this.replayBtn) {
-      this.replayBtn.hidden = true;
+    if (this.scrollHintEl) {
+      this.scrollHintEl.hidden = true;
     }
     if (this.santa3D) {
       this.santa3D.setMouthOpen(0);
@@ -140,12 +141,35 @@ export class SantaSpeechUiController {
     }
   }
 
-  setFinaleProgress(progress) {
+  setFinaleProgress(progress, heartProgress = 0) {
     this.finaleProgress = Math.max(0, Math.min(1, Number(progress) || 0));
+    this.heartProgress = Math.max(0, Math.min(1, Number(heartProgress) || 0));
+    if (this.heartProgress > 0.08) {
+      this.hideBubble();
+      return;
+    }
     if (this.finaleProgress >= FINALE_CONFIG.SPEECH_TRIGGER_PROGRESS) {
       this.showBubble();
     } else if (this.finaleProgress < FINALE_CONFIG.SPEECH_HIDE_PROGRESS) {
       this.hideBubble();
+    }
+  }
+
+  finishSpeech() {
+    this.isTyping = false;
+    this.hasCompletedOnce = true;
+    this.mouthPulseTarget = 0;
+    if (this.santa3D) {
+      this.santa3D.setMouthOpen(0);
+    }
+    if (this.scrollHintEl) {
+      this.scrollHintEl.hidden = false;
+    }
+    if (!this.hasDispatchedDone) {
+      this.hasDispatchedDone = true;
+      if (typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+        window.dispatchEvent(new CustomEvent(EVENTS.SANTA_SPEECH_DONE));
+      }
     }
   }
 
@@ -158,8 +182,8 @@ export class SantaSpeechUiController {
     if (this.textEl) {
       this.textEl.textContent = "";
     }
-    if (this.replayBtn) {
-      this.replayBtn.hidden = true;
+    if (this.scrollHintEl) {
+      this.scrollHintEl.hidden = true;
     }
     if (this.statusEl) {
       this.statusEl.textContent = UI_COPY_UK.SANTA_SPEAKER_TAG;
@@ -167,27 +191,11 @@ export class SantaSpeechUiController {
 
     if (this.reducedMotion) {
       this.typedLength = this.fullText.length;
-      this.isTyping = false;
-      this.hasCompletedOnce = true;
       if (this.textEl) {
         this.textEl.textContent = this.fullText;
       }
-      if (this.replayBtn) {
-        this.replayBtn.hidden = false;
-      }
-      if (this.santa3D) {
-        this.santa3D.setMouthOpen(0);
-      }
+      this.finishSpeech();
     }
-  }
-
-  replaySpeech() {
-    if (!this.isVisible) {
-      this.showBubble();
-    }
-    this.hasCompletedOnce = false;
-    this.startTyping();
-    this.requestRender();
   }
 
   computeMouthForChar(ch) {
@@ -244,15 +252,7 @@ export class SantaSpeechUiController {
     }
 
     if (this.typedLength >= this.fullText.length) {
-      this.isTyping = false;
-      this.hasCompletedOnce = true;
-      this.mouthPulseTarget = 0;
-      if (this.santa3D) {
-        this.santa3D.setMouthOpen(0);
-      }
-      if (this.replayBtn) {
-        this.replayBtn.hidden = false;
-      }
+      this.finishSpeech();
     }
   }
 }

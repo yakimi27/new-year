@@ -124,6 +124,7 @@ export class SantaHead3D {
   constructor() {
     this.elapsed = 0;
     this.finaleProgress = 0;
+    this.fadeFactor = 1;
     this.reducedMotion = false;
 
     this.targetPointerX = 0;
@@ -156,6 +157,10 @@ export class SantaHead3D {
 
   setFinaleProgress(progress) {
     this.finaleProgress = clamp(Number(progress) || 0, 0, 1);
+  }
+
+  setFadeFactor(alpha) {
+    this.fadeFactor = clamp(Number(alpha), 0, 1);
   }
 
   setPointerPosition(normX, normY) {
@@ -258,7 +263,8 @@ export class SantaHead3D {
       FINALE_CONFIG.HEAD_EMERGE_END,
       this.finaleProgress
     );
-    if (emerge <= 0.02) {
+    const fadeAlpha = this.fadeFactor;
+    if (emerge <= 0.02 || fadeAlpha <= 0.02) {
       this.mouthScreenPos.visible = false;
       return;
     }
@@ -304,7 +310,7 @@ export class SantaHead3D {
     const keyLy = -0.42;
     const keyLz = 0.84;
 
-    const emergeCurve = Math.pow(emerge, 0.72);
+    const emergeCurve = Math.pow(emerge, 0.72) * fadeAlpha;
 
     for (let row = 0; row < rows; row += 1) {
       const yPx = (row + 0.5) * ch;
@@ -317,6 +323,9 @@ export class SantaHead3D {
         const au = Math.abs(u);
 
         if (emerge < 0.99 && hashCell(col, row, 503) > emerge * 1.08) {
+          continue;
+        }
+        if (fadeAlpha < 0.99 && hashCell(col, row, 919) > fadeAlpha) {
           continue;
         }
 

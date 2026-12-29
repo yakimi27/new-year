@@ -12,7 +12,9 @@ export const EVENTS = Object.freeze({
   DETAIL_MODE_CHANGED: "tree:detail-mode",
   GIFT_OPENED: "gift:opened",
   WISH_MODAL_CLOSED: "gift:modal-closed",
-  FINALE_UNLOCKED: "finale:unlocked"
+  FINALE_UNLOCKED: "finale:unlocked",
+  SANTA_SPEECH_DONE: "santa:speech-done",
+  HEART_UNLOCKED: "heart:unlocked"
 });
 
 export const DOM_IDS = Object.freeze({
@@ -41,7 +43,6 @@ export const DOM_IDS = Object.freeze({
   SANTA_AMBIENT_BACK: "santa-ambient-back",
   SANTA_AMBIENT_FRONT: "santa-ambient-front",
   SANTA_SPEECH_TEXT: "santa-speech-text",
-  SANTA_REPLAY_BTN: "santa-replay-btn",
   SANTA_SPEECH_STATUS: "santa-speech-status"
 });
 
@@ -77,7 +78,9 @@ export const UI_COPY_UK = Object.freeze({
     "Щасливого нового року! Я, тобто Артем, щиро і від душі бажаю тобі тільки найкращого!",
   FINALE_SCROLL_CUE_WIDE: "* ~ [ v ГОРТАЙ ВНИЗ ДО СЮРПРИЗУ v ] ~ *",
   FINALE_SCROLL_CUE_COMPACT: "[ v ГОРТАЙ ДО СЮРПРИЗУ v ]",
-  SANTA_REPLAY_LABEL: "[   П О В Т О Р И Т И   ]",
+  HEART_SCROLL_CUE: "* ~ [ v ГОРТАЙ ВОСТАННЄ v ] ~ *",
+  HEART_TAP_HINT: "* ~ [ Натисни на серце ] ~ *",
+  HEART_TAP_HINT_COMPACT: "[ Натисни на серце ]",
   SANTA_SPEAKER_TAG: "~ * [ ДІД МОРОЗ (АРТЕМ) ] * ~"
 });
 
@@ -423,6 +426,7 @@ export const GIFT_UI_CONFIG = Object.freeze({
 export const FINALE_CONFIG = Object.freeze({
   BASE_TRACK_DVH: 450,
   FINALE_TRACK_DVH: 680,
+  HEART_TRACK_DVH: 910,
   TREE_FADE_START: 0.0,
   TREE_FADE_END: 0.35,
   GIFT_HIDE_PROGRESS: 0.05,
@@ -442,4 +446,20 @@ export const FINALE_CONFIG = Object.freeze({
   PUNCT_PAUSE_SEC: 0.16,
   MOUTH_SMOOTH_RATE: 18.0,
   Z_SANTA_BASE: 10
+});
+
+export const HEART_CONFIG = Object.freeze({
+  SANTA_FADE_START: 0.0,
+  SANTA_FADE_END: 0.36,
+  RISE_START: 0.2,
+  RISE_END: 0.88,
+  HINT_REVEAL_START: 0.78,
+  HINT_REVEAL_END: 0.94,
+  ROTATION_SPEED_RAD: 0.85,
+  REDUCED_MOTION_ROTATION_RAD: 0.28,
+  SPIN_KICK_RAD: 8.5,
+  MORPH_DURATION_SEC: 0.52,
+  BURST_DURATION_SEC: 0.65,
+  Z_HEART_BASE: 24,
+  HIT_ID: 9
 });

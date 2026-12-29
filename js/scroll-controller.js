@@ -16,13 +16,16 @@ export class ScrollController {
       options.scrollTrackElement || document.getElementById(DOM_IDS.SCROLL_TRACK);
     this.locked = true;
     this.finaleUnlocked = false;
+    this.heartUnlocked = false;
     this.reducedMotion = false;
     this.maxScrollPx = 1;
     this.treeMaxScrollPx = 1;
+    this.finaleMaxScrollPx = 1;
     this.targetProgress = 0;
     this.smoothedProgress = 0;
     this.treeProgress = 0;
     this.finaleProgress = 0;
+    this.heartProgress = 0;
     this.lastEmittedProgress = -1;
     this.listeners = new Set();
 
@@ -69,6 +72,7 @@ export class ScrollController {
       this.smoothedProgress = 0;
       this.treeProgress = 0;
       this.finaleProgress = 0;
+      this.heartProgress = 0;
       if ((window.scrollY || window.pageYOffset || 0) > 0 && typeof window.scrollTo === "function") {
         window.scrollTo(0, 0);
       }
@@ -111,11 +115,45 @@ export class ScrollController {
     return true;
   }
 
+  unlockHeartFinale() {
+    if (this.heartUnlocked) {
+      return false;
+    }
+    const currentScrollY = Math.max(
+      0,
+      window.scrollY ||
+        window.pageYOffset ||
+        (document.scrollingElement ? document.scrollingElement.scrollTop : 0)
+    );
+    this.finaleUnlocked = true;
+    this.heartUnlocked = true;
+    if (this.scrollTrackEl) {
+      this.scrollTrackEl.classList.add("has-finale");
+      this.scrollTrackEl.classList.add("has-heart-finale");
+    }
+    this.refreshMetrics();
+    if (typeof window.scrollTo === "function" && currentScrollY > 0) {
+      const actualY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+      if (Math.abs(actualY - currentScrollY) > 1) {
+        window.scrollTo(0, currentScrollY);
+      }
+    }
+    this.readRawScrollPosition();
+    this.smoothedProgress = this.targetProgress;
+    this.updateDerivedPhases();
+    this.lastEmittedProgress = -1;
+    this.emitIfChanged();
+    return true;
+  }
+
   resetFinale() {
     this.finaleUnlocked = false;
+    this.heartUnlocked = false;
     this.finaleProgress = 0;
+    this.heartProgress = 0;
     if (this.scrollTrackEl) {
       this.scrollTrackEl.classList.remove("has-finale");
+      this.scrollTrackEl.classList.remove("has-heart-finale");
     }
     this.refreshMetrics();
     this.updateDerivedPhases();
@@ -123,6 +161,10 @@ export class ScrollController {
 
   isFinaleUnlocked() {
     return this.finaleUnlocked;
+  }
+
+  isHeartUnlocked() {
+    return this.heartUnlocked;
   }
 
   refreshMetrics() {
@@ -139,13 +181,27 @@ export class ScrollController {
       : Math.max(viewportHeight, document.documentElement.scrollHeight || 0);
 
     this.maxScrollPx = Math.max(1, trackHeight - viewportHeight);
-    if (this.finaleUnlocked) {
+    if (this.heartUnlocked) {
+      const baseSpan = Math.max(1, FINALE_CONFIG.BASE_TRACK_DVH - 100);
+      const finaleEndSpan = Math.max(1, FINALE_CONFIG.FINALE_TRACK_DVH - 100);
+      const heartEndSpan = Math.max(1, FINALE_CONFIG.HEART_TRACK_DVH - 100);
+      this.treeMaxScrollPx = Math.max(
+        1,
+        Math.round(this.maxScrollPx * Math.min(0.85, baseSpan / heartEndSpan))
+      );
+      this.finaleMaxScrollPx = Math.max(
+        this.treeMaxScrollPx + 1,
+        Math.round(this.maxScrollPx * Math.min(0.95, finaleEndSpan / heartEndSpan))
+      );
+    } else if (this.finaleUnlocked) {
       const baseSpan = Math.max(1, FINALE_CONFIG.BASE_TRACK_DVH - 100);
       const finaleSpan = Math.max(1, FINALE_CONFIG.FINALE_TRACK_DVH - 100);
       const ratio = Math.min(0.95, baseSpan / finaleSpan);
       this.treeMaxScrollPx = Math.max(1, Math.round(this.maxScrollPx * ratio));
+      this.finaleMaxScrollPx = this.maxScrollPx;
     } else {
       this.treeMaxScrollPx = this.maxScrollPx;
+      this.finaleMaxScrollPx = this.maxScrollPx;
     }
 
     if (!this.locked) {
@@ -158,11 +214,18 @@ export class ScrollController {
     if (!this.finaleUnlocked) {
       this.treeProgress = clampUnit(this.smoothedProgress);
       this.finaleProgress = 0;
+      this.heartProgress = 0;
       return;
     }
     this.treeProgress = clampUnit(scrollPx / this.treeMaxScrollPx);
-    const finaleSpanPx = Math.max(1, this.maxScrollPx - this.treeMaxScrollPx);
+    const finaleSpanPx = Math.max(1, this.finaleMaxScrollPx - this.treeMaxScrollPx);
     this.finaleProgress = clampUnit((scrollPx - this.treeMaxScrollPx) / finaleSpanPx);
+    if (!this.heartUnlocked) {
+      this.heartProgress = 0;
+      return;
+    }
+    const heartSpanPx = Math.max(1, this.maxScrollPx - this.finaleMaxScrollPx);
+    this.heartProgress = clampUnit((scrollPx - this.finaleMaxScrollPx) / heartSpanPx);
   }
 
   readRawScrollPosition() {
@@ -195,6 +258,7 @@ export class ScrollController {
       this.smoothedProgress = 0;
       this.treeProgress = 0;
       this.finaleProgress = 0;
+      this.heartProgress = 0;
       this.emitIfChanged();
       return 0;
     }
@@ -223,7 +287,12 @@ export class ScrollController {
     }
     this.lastEmittedProgress = this.smoothedProgress;
     for (const listener of this.listeners) {
-      listener(this.smoothedProgress, this.treeProgress, this.finaleProgress);
+      listener(
+        this.smoothedProgress,
+        this.treeProgress,
+        this.finaleProgress,
+        this.heartProgress
+      );
     }
     if (typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
       window.dispatchEvent(
@@ -231,7 +300,8 @@ export class ScrollController {
           detail: {
             progress: this.smoothedProgress,
             treeProgress: this.treeProgress,
-            finaleProgress: this.finaleProgress
+            finaleProgress: this.finaleProgress,
+            heartProgress: this.heartProgress
           }
         })
       );
@@ -248,6 +318,10 @@ export class ScrollController {
 
   getFinaleProgress() {
     return this.finaleProgress;
+  }
+
+  getHeartProgress() {
+    return this.heartProgress;
   }
 
   getTargetProgress() {
