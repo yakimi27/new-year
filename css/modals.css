@@ -526,7 +526,140 @@
   .ascii-modal-backdrop,
   .ascii-input-shell,
   .ascii-input-sprig,
-  .ascii-button {
+  .ascii-button,
+  .santa-bubble-layer {
     transition: none;
+  }
+}
+
+.santa-bubble-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding:
+    max(1.25rem, env(safe-area-inset-top))
+    max(2.5rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom))
+    max(1.25rem, env(safe-area-inset-left));
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.36s ease;
+}
+
+.santa-bubble-layer.is-hidden {
+  opacity: 0;
+}
+
+.santa-parallax-rig {
+  position: relative;
+  width: 100%;
+  max-width: 44ch;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.santa-bubble-card {
+  position: relative;
+  max-width: 44ch;
+  pointer-events: auto;
+  background-color: #000000;
+}
+
+.santa-ambient {
+  left: -3ch;
+  right: -3ch;
+  font-size: 0.72rem;
+}
+
+.santa-tail {
+  position: absolute;
+  margin: 0;
+  color: var(--fg-frame);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.1;
+  pointer-events: none;
+  user-select: none;
+  white-space: pre;
+}
+
+.santa-tail-desktop {
+  left: -3.2ch;
+  top: 46%;
+  transform: translateY(-50%);
+}
+
+.santa-tail-mobile {
+  display: none;
+}
+
+.santa-bubble-inner {
+  padding: 0.9rem 1.1rem;
+}
+
+.santa-speaker-tag {
+  margin-bottom: 0.55rem;
+  font-size: 0.76rem;
+}
+
+.santa-speech-text {
+  min-height: 4.9em;
+  color: var(--fg-primary);
+  font-size: 0.98rem;
+  line-height: 1.62;
+  letter-spacing: 0.015em;
+  text-align: left;
+  margin-bottom: 0.8rem;
+}
+
+.santa-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.santa-replay-btn {
+  min-height: 2.3rem;
+  padding: 0.35rem 0.9rem;
+  pointer-events: auto;
+}
+
+@media (max-width: 719px) {
+  .santa-bubble-layer {
+    align-items: flex-end;
+    justify-content: center;
+    padding:
+      max(0.8rem, env(safe-area-inset-top))
+      max(0.8rem, env(safe-area-inset-right))
+      max(1.1rem, env(safe-area-inset-bottom))
+      max(0.8rem, env(safe-area-inset-left));
+  }
+
+  .santa-parallax-rig,
+  .santa-bubble-card {
+    max-width: 46ch;
+  }
+
+  .santa-tail-desktop {
+    display: none;
+  }
+
+  .santa-tail-mobile {
+    display: block;
+    left: 50%;
+    top: -3.1em;
+    transform: translateX(-50%);
+  }
+
+  .santa-speech-text {
+    min-height: 4.2em;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .santa-replay-btn {
+    width: auto;
   }
 }

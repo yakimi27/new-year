@@ -2,6 +2,7 @@ import {
   ACTIVE_TREE_DETAIL_MODE,
   DOM_IDS,
   EVENTS,
+  FINALE_CONFIG,
   FRAME_CONFIG,
   TREE_DETAIL_MODES,
   UI_COPY_UK
@@ -10,15 +11,26 @@ import { EntryParallax3D } from "./entry-3d.js";
 import { GiftsUiController } from "./gifts-ui.js";
 import { AsciiGridRenderer } from "./grid-renderer.js";
 import { IntroSequence } from "./intro-sequence.js";
+import { SantaHead3D } from "./santa-3d.js";
+import { SantaSpeechUiController } from "./santa-ui.js";
 import { ScrollController } from "./scroll-controller.js";
 import { AsciiSnowfall } from "./snow.js";
 import { AsciiTree3D } from "./tree-3d.js";
 import { hasValidVisitorLetters, resolveVisitorProfile } from "./visitor.js";
 
+function computeSmoothFade(edge0, edge1, x) {
+  if (edge1 <= edge0) {
+    return x < edge0 ? 0 : 1;
+  }
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 const appState = {
   visitor: null,
   isEntryOpen: true,
   isScrollLocked: true,
+  isFinaleUnlocked: false,
   isSceneActive: false,
   detailMode: ACTIVE_TREE_DETAIL_MODE,
   rafId: 0,
@@ -29,7 +41,9 @@ const appState = {
   introSequence: null,
   scrollController: null,
   tree3D: null,
-  giftsUi: null
+  giftsUi: null,
+  santa3D: null,
+  santaUi: null
 };
 
 const visitorListeners = new Set();
@@ -69,6 +83,14 @@ export function getTree3D() {
 
 export function getGiftsUi() {
   return appState.giftsUi;
+}
+
+export function getSanta3D() {
+  return appState.santa3D;
+}
+
+export function getSantaUi() {
+  return appState.santaUi;
 }
 
 export function getTreeDetailMode() {
@@ -135,6 +157,9 @@ function renderSceneFrame() {
     if (tree) {
       tree.render(renderer);
     }
+    if (appState.santa3D) {
+      appState.santa3D.render(renderer);
+    }
     if (appState.giftsUi) {
       appState.giftsUi.render(renderer);
       appState.giftsUi.syncHotspots();
@@ -162,20 +187,43 @@ function stepAnimationFrame(timestamp) {
   }
   appState.lastFrameTime = timestamp;
 
-  const scrollProgress = appState.scrollController
-    ? appState.scrollController.update(dt)
+  if (appState.scrollController) {
+    appState.scrollController.update(dt);
+  }
+  const treeProgress = appState.scrollController
+    ? appState.scrollController.getTreeProgress()
     : 0;
+  const finaleProgress = appState.scrollController
+    ? appState.scrollController.getFinaleProgress()
+    : 0;
+  const treeFadeAlpha =
+    1 -
+    computeSmoothFade(
+      FINALE_CONFIG.TREE_FADE_START,
+      FINALE_CONFIG.TREE_FADE_END,
+      finaleProgress
+    );
 
   if (appState.introSequence) {
-    appState.introSequence.setScrollProgress(scrollProgress);
+    appState.introSequence.setScrollProgress(treeProgress);
   }
   if (appState.tree3D) {
-    appState.tree3D.setScrollProgress(scrollProgress);
+    appState.tree3D.setScrollProgress(treeProgress);
+    appState.tree3D.setFadeFactor(treeFadeAlpha);
     appState.tree3D.update(dt);
   }
   if (appState.giftsUi) {
-    appState.giftsUi.setScrollProgress(scrollProgress);
+    appState.giftsUi.setScrollProgress(treeProgress);
+    appState.giftsUi.setFinaleProgress(finaleProgress);
     appState.giftsUi.update(dt);
+  }
+  if (appState.santaUi) {
+    appState.santaUi.setFinaleProgress(finaleProgress);
+    appState.santaUi.update(dt);
+  }
+  if (appState.santa3D) {
+    appState.santa3D.setFinaleProgress(finaleProgress);
+    appState.santa3D.update(dt);
   }
   if (appState.snowfall) {
     appState.snowfall.update(dt);
@@ -231,14 +279,16 @@ function handleIntroScrollUnlock() {
 
 function bindStagePointerParallax() {
   const updatePointer = (clientX, clientY) => {
-    if (!appState.introSequence) {
-      return;
-    }
     const vw = Math.max(1, window.innerWidth || 1);
     const vh = Math.max(1, window.innerHeight || 1);
     const normX = ((clientX / vw) - 0.5) * 2;
     const normY = ((clientY / vh) - 0.5) * 2;
-    appState.introSequence.setPointerPosition(normX, normY);
+    if (appState.introSequence) {
+      appState.introSequence.setPointerPosition(normX, normY);
+    }
+    if (appState.santa3D) {
+      appState.santa3D.setPointerPosition(normX, normY);
+    }
   };
 
   window.addEventListener(
@@ -254,6 +304,9 @@ function bindStagePointerParallax() {
     () => {
       if (appState.introSequence) {
         appState.introSequence.resetPointerPosition();
+      }
+      if (appState.santa3D) {
+        appState.santa3D.resetPointerPosition();
       }
     },
     { passive: true }
@@ -290,6 +343,12 @@ function bindMotionAndVisibilityWatchers() {
       }
       if (appState.giftsUi) {
         appState.giftsUi.setReducedMotion(reduced);
+      }
+      if (appState.santa3D) {
+        appState.santa3D.setReducedMotion(reduced);
+      }
+      if (appState.santaUi) {
+        appState.santaUi.setReducedMotion(reduced);
       }
     };
     syncMotionPreference();
@@ -333,6 +392,12 @@ function initAsciiEngine() {
     requestRender: renderSceneFrame
   });
 
+  const santa3D = new SantaHead3D();
+  const santaUi = new SantaSpeechUiController({
+    santa3D,
+    requestRender: renderSceneFrame
+  });
+
   appState.entryParallax = entryParallax;
   appState.scrollController = scrollController;
   appState.gridRenderer = renderer;
@@ -340,6 +405,24 @@ function initAsciiEngine() {
   appState.snowfall = snowfall;
   appState.introSequence = introSequence;
   appState.giftsUi = giftsUi;
+  appState.santa3D = santa3D;
+  appState.santaUi = santaUi;
+
+  window.addEventListener(EVENTS.WISH_MODAL_CLOSED, () => {
+    if (
+      !appState.isFinaleUnlocked &&
+      appState.giftsUi &&
+      appState.giftsUi.hasOpenedAllGifts()
+    ) {
+      appState.isFinaleUnlocked = true;
+      appState.giftsUi.setFinaleUnlocked(true);
+      if (appState.scrollController) {
+        appState.scrollController.unlockFinale();
+      }
+      window.dispatchEvent(new CustomEvent(EVENTS.FINALE_UNLOCKED));
+      renderSceneFrame();
+    }
+  });
 
   window.setTreeDetailMode = setTreeDetailMode;
   window.getTreeDetailMode = getTreeDetailMode;
@@ -505,9 +588,17 @@ function initEntryModal() {
     }
     if (appState.tree3D) {
       appState.tree3D.resetSnowAccumulation();
+      appState.tree3D.setFadeFactor(1);
     }
     if (appState.giftsUi) {
       appState.giftsUi.resetOpenedState();
+    }
+    appState.isFinaleUnlocked = false;
+    if (appState.scrollController) {
+      appState.scrollController.resetFinale();
+    }
+    if (appState.santaUi) {
+      appState.santaUi.reset();
     }
     if (appState.introSequence) {
       appState.introSequence.start(visitorProfile);
