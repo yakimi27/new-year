@@ -340,6 +340,7 @@ export class AsciiTree3D {
     this.angleY = 0.38;
     this.elapsed = 0;
     this.scrollProgress = 0;
+    this.fadeFactor = 1;
     this.reducedMotion = false;
 
     this.hoveredGiftId = 0;
@@ -1863,6 +1864,14 @@ export class AsciiTree3D {
     this.scrollProgress = clamp(Number(progress) || 0, 0, 1);
   }
 
+  setFadeFactor(alpha) {
+    this.fadeFactor = clamp(Number(alpha), 0, 1);
+  }
+
+  getFadeFactor() {
+    return this.fadeFactor;
+  }
+
   setHoveredGiftId(giftId) {
     this.hoveredGiftId = Number(giftId) || 0;
   }
@@ -2021,7 +2030,8 @@ export class AsciiTree3D {
     }
 
     const progress = this.scrollProgress;
-    if (progress <= 0.004) {
+    const fadeAlpha = this.fadeFactor;
+    if (progress <= 0.004 || fadeAlpha <= 0.02) {
       return;
     }
 
@@ -2093,6 +2103,10 @@ export class AsciiTree3D {
     for (let i = 0; i < count; i += 1) {
       const rStart = rStartArr[i];
       if (progress <= rStart) {
+        continue;
+      }
+
+      if (fadeAlpha < 0.995 && deterministicUnit(i, 913) > fadeAlpha) {
         continue;
       }
 
@@ -2219,6 +2233,8 @@ export class AsciiTree3D {
       } else if (localReveal < 0.85) {
         lum += (1 - localReveal) * 0.18;
       }
+
+      lum *= fadeAlpha;
 
       if (lum < 0.035) {
         lum = 0.035;
@@ -2359,6 +2375,13 @@ export class AsciiTree3D {
 
       for (let s = 0; s < this.angleSectors; s += 1) {
         if (tierCap[s] === 0) {
+          continue;
+        }
+
+        if (
+          this.fadeFactor < 0.995 &&
+          deterministicUnit(w * 97 + s, 431) > this.fadeFactor
+        ) {
           continue;
         }
 

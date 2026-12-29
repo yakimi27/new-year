@@ -73,6 +73,11 @@ body.is-scroll-locked {
   background-color: var(--bg-void);
 }
 
+.scroll-track.has-finale {
+  height: 680vh;
+  height: 680dvh;
+}
+
 .scroll-track.is-locked {
   height: 100vh;
   height: 100dvh;

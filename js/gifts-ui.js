@@ -2,6 +2,7 @@ import {
   COLOR_INDEX,
   DOM_IDS,
   EVENTS,
+  FINALE_CONFIG,
   GIFT_UI_CONFIG,
   TREE_CONFIG,
   UI_COPY_UK
@@ -84,6 +85,8 @@ export class GiftsUiController {
 
     this.elapsed = 0;
     this.scrollProgress = 0;
+    this.finaleProgress = 0;
+    this.finaleUnlocked = false;
     this.reducedMotion = false;
     this.isModalOpen = false;
     this.activeModalGiftId = 0;
@@ -143,6 +146,9 @@ export class GiftsUiController {
     if (!this.isInteractive()) {
       return false;
     }
+    if (this.finaleProgress > FINALE_CONFIG.GIFT_HIDE_PROGRESS) {
+      return false;
+    }
     return this.scrollProgress >= TREE_CONFIG.GIFTS_START + 0.02;
   }
 
@@ -161,8 +167,30 @@ export class GiftsUiController {
     }
   }
 
+  setFinaleProgress(progress) {
+    this.finaleProgress = clamp(Number(progress) || 0, 0, 1);
+    if (
+      this.finaleProgress > FINALE_CONFIG.GIFT_HIDE_PROGRESS &&
+      (this.pointerHoveredGiftId !== 0 || this.focusedGiftId !== 0)
+    ) {
+      this.pointerHoveredGiftId = 0;
+      this.focusedGiftId = 0;
+      this.syncActiveHighlightedGift();
+    }
+  }
+
+  setFinaleUnlocked(unlocked) {
+    this.finaleUnlocked = Boolean(unlocked);
+  }
+
+  hasOpenedAllGifts() {
+    return this.openedGiftIds.size >= TREE_CONFIG.GIFT_COUNT;
+  }
+
   resetOpenedState() {
     this.openedGiftIds.clear();
+    this.finaleUnlocked = false;
+    this.finaleProgress = 0;
     for (let i = 0; i < this.hotspotSlots.length; i += 1) {
       this.hotspotSlots[i].ariaReady = false;
       this.hotspotSlots[i].opened = false;
@@ -867,7 +895,10 @@ export class GiftsUiController {
     if (!renderer || !this.tree3D) {
       return;
     }
-    if (this.scrollProgress < TREE_CONFIG.GIFTS_START + 0.01) {
+    if (
+      this.scrollProgress < TREE_CONFIG.GIFTS_START + 0.01 ||
+      this.finaleProgress > FINALE_CONFIG.GIFT_HIDE_PROGRESS
+    ) {
       return;
     }
 
@@ -1085,6 +1116,14 @@ export class GiftsUiController {
           UI_COPY_UK.GIFT_PROMPT_COMPACT_ACTIVE_SUFFIX;
       }
       colorIndex = COLOR_INDEX.GOLD_BRIGHT;
+    } else if (this.finaleUnlocked) {
+      promptText =
+        cols >= 58
+          ? UI_COPY_UK.FINALE_SCROLL_CUE_WIDE
+          : UI_COPY_UK.FINALE_SCROLL_CUE_COMPACT;
+      const beat = this.reducedMotion ? 1 : Math.sin(this.elapsed * 3.1);
+      colorIndex =
+        beat > 0.2 ? COLOR_INDEX.GOLD_BRIGHT : COLOR_INDEX.FROST_BRIGHT;
     } else {
       if (cols >= 66) {
         promptText = UI_COPY_UK.GIFT_PROMPT_WIDE;
