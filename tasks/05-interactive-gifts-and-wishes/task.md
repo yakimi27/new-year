@@ -20,14 +20,14 @@ Make the ASCII gift boxes beneath the Christmas tree interactive via mouse click
 
 ## Implementation Checklist
 
-- [ ] Create `js/wishes.js` (strictly comment-free!) exporting `WISHES_BY_PERSON` keyed by `vlad`, `ksyusha`, `dima`, `kirill`, and `guest`, plus a helper `getWishForVisitor(visitorProfile, giftIndex)`:
+- [x] Create `js/wishes.js` (strictly comment-free!) exporting `WISHES_BY_PERSON` keyed by `vlad`, `ksyusha`, `dima`, `kirill`, and `guest`, plus a helper `getWishForVisitor(visitorProfile, giftIndex)`:
   - Address the visitor warmly in Ukrainian (using vocative/personalized form for the four friends and interpolating `visitorProfile.displayName` safely via `textContent` for `guest`).
   - Provide distinct wish entries for each gift box under the tree (`3-4` gifts) so clicking different gifts reveals rewarding greetings/wishes.
-- [ ] Implement pointer, touch, and keyboard interaction in `js/gifts-ui.js`:
+- [x] Implement pointer, touch, and keyboard interaction in `js/gifts-ui.js`:
   - Map `pointerup` / `click` `(clientX, clientY)` on `<canvas id="ascii-stage">` to grid coordinates `(col, row)` and inspect `hitBuffer` (including a minimum `48x48` CSS px expanded hit radius on touch screens).
   - Change cursor to `pointer` and render an ASCII hover/focus highlight pulse around hovered gifts on desktop, plus a subtle Ukrainian prompt under the tree once gifts appear (e.g., `[ Натисни на подарунок під ялинкою ]`).
   - Include visually synced accessible `<button>` hotspots or keyboard shortcut navigation (`Tab` / `Enter` / `Escape`) so keyboard and assistive-tech users can open every gift easily.
-- [ ] Build the pure-ASCII wish popup (`#wish-modal`) in Ukrainian:
+- [x] Build the pure-ASCII wish popup (`#wish-modal`) in Ukrainian:
   - Framed strictly with ASCII box characters (`+===+`, `|   |`), ASCII ribbon header, greeting headline, wish body text (`textContent` only — never inject unsanitized `innerHTML`), and `[ ЗАКРИТИ ]` button (`Escape` and backdrop tap also close).
   - Mark opened gifts with a subtle visual state change in ASCII (for example, untied ribbon / sparkling `*` above opened gift box).
 
