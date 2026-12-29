@@ -345,6 +345,63 @@ export class IntroSequence {
       minRow: 0,
       maxRow: 0
     };
+
+    this.morphAudio = null;
+    this.hasPlayedMorphAudio = false;
+  }
+
+  primeMorphAudio() {
+    if (typeof window === "undefined" || typeof window.Audio !== "function") {
+      return;
+    }
+    if (!this.morphAudio) {
+      this.morphAudio = new window.Audio(INTRO_CONFIG.MORPH_AUDIO_SRC);
+      this.morphAudio.preload = "auto";
+      this.morphAudio.loop = false;
+      this.morphAudio.volume = INTRO_CONFIG.MORPH_AUDIO_VOLUME;
+    }
+    if (this.hasPlayedMorphAudio) {
+      return;
+    }
+    const audio = this.morphAudio;
+    audio.muted = true;
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise
+        .then(() => {
+          if (!this.hasPlayedMorphAudio) {
+            audio.pause();
+            audio.currentTime = 0;
+            audio.muted = false;
+          }
+        })
+        .catch(() => {
+          audio.muted = false;
+        });
+    } else {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.muted = false;
+    }
+  }
+
+  playMorphAudio() {
+    if (typeof window === "undefined" || typeof window.Audio !== "function") {
+      return;
+    }
+    if (!this.morphAudio) {
+      this.morphAudio = new window.Audio(INTRO_CONFIG.MORPH_AUDIO_SRC);
+      this.morphAudio.preload = "auto";
+      this.morphAudio.loop = false;
+    }
+    const audio = this.morphAudio;
+    audio.muted = false;
+    audio.volume = INTRO_CONFIG.MORPH_AUDIO_VOLUME;
+    audio.currentTime = 0;
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {});
+    }
   }
 
   start(visitorProfile) {
@@ -496,6 +553,15 @@ export class IntroSequence {
     const pointerLerp = this.reducedMotion ? 1 : 1 - Math.exp(-9.5 * dt);
     this.smoothPointerX += (this.targetPointerX - this.smoothPointerX) * pointerLerp;
     this.smoothPointerY += (this.targetPointerY - this.smoothPointerY) * pointerLerp;
+
+    const morphSnapTime =
+      INTRO_CONFIG.REVEAL_END +
+      (INTRO_CONFIG.MORPH_END - INTRO_CONFIG.REVEAL_END) *
+        INTRO_CONFIG.MORPH_SNAP_RATIO;
+    if (!this.hasPlayedMorphAudio && this.elapsed >= morphSnapTime) {
+      this.hasPlayedMorphAudio = true;
+      this.playMorphAudio();
+    }
 
     if (!this.isUnlocked && this.elapsed >= INTRO_CONFIG.BLAST_END) {
       this.isUnlocked = true;

@@ -370,7 +370,9 @@ export const INTRO_CONFIG = Object.freeze({
   Z_SPARKS: 68,
   Z_SCROLL_CUE: 74,
   SEVEN_HIT_ID: 10,
-  SEVEN_SPIN_CLICK: 5
+  SEVEN_SPIN_CLICK: 5,
+  MORPH_AUDIO_SRC: "./audio/six-seven.mp3",
+  MORPH_AUDIO_VOLUME: 0.9
 });
 
 export const FRAME_CONFIG = Object.freeze({

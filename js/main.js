@@ -769,6 +769,7 @@ function initEntryModal() {
       appState.heart3D.reset();
     }
     if (appState.introSequence) {
+      appState.introSequence.primeMorphAudio();
       appState.introSequence.start(visitorProfile);
     }
     startSceneLoop();
