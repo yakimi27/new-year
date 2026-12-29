@@ -1,4 +1,12 @@
-import { DOM_IDS, EVENTS, FRAME_CONFIG, UI_COPY_UK } from "./config.js";
+import {
+  ACTIVE_TREE_DETAIL_MODE,
+  DOM_IDS,
+  EVENTS,
+  FRAME_CONFIG,
+  TREE_DETAIL_MODES,
+  UI_COPY_UK
+} from "./config.js";
+import { EntryParallax3D } from "./entry-3d.js";
 import { AsciiGridRenderer } from "./grid-renderer.js";
 import { IntroSequence } from "./intro-sequence.js";
 import { ScrollController } from "./scroll-controller.js";
@@ -11,8 +19,10 @@ const appState = {
   isEntryOpen: true,
   isScrollLocked: true,
   isSceneActive: false,
+  detailMode: ACTIVE_TREE_DETAIL_MODE,
   rafId: 0,
   lastFrameTime: 0,
+  entryParallax: null,
   gridRenderer: null,
   snowfall: null,
   introSequence: null,
@@ -53,6 +63,42 @@ export function getScrollController() {
 
 export function getTree3D() {
   return appState.tree3D;
+}
+
+export function getTreeDetailMode() {
+  return appState.detailMode;
+}
+
+export function setTreeDetailMode(mode) {
+  const normalized =
+    mode === TREE_DETAIL_MODES.STANDARD
+      ? TREE_DETAIL_MODES.STANDARD
+      : TREE_DETAIL_MODES.ULTRA;
+  appState.detailMode = normalized;
+
+  if (appState.gridRenderer) {
+    appState.gridRenderer.setDetailMode(normalized);
+  }
+  if (appState.tree3D) {
+    appState.tree3D.setDetailMode(normalized);
+  }
+  if (appState.snowfall && appState.gridRenderer) {
+    appState.snowfall.syncGridSize(
+      appState.gridRenderer.cols,
+      appState.gridRenderer.rows
+    );
+  }
+
+  renderSceneFrame();
+
+  if (typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+    window.dispatchEvent(
+      new CustomEvent(EVENTS.DETAIL_MODE_CHANGED, {
+        detail: { mode: normalized }
+      })
+    );
+  }
+  return normalized;
 }
 
 export function setPageScrollLocked(locked) {
@@ -169,6 +215,37 @@ function handleIntroScrollUnlock() {
   window.dispatchEvent(new CustomEvent(EVENTS.INTRO_UNLOCKED));
 }
 
+function bindStagePointerParallax() {
+  const updatePointer = (clientX, clientY) => {
+    if (!appState.introSequence) {
+      return;
+    }
+    const vw = Math.max(1, window.innerWidth || 1);
+    const vh = Math.max(1, window.innerHeight || 1);
+    const normX = ((clientX / vw) - 0.5) * 2;
+    const normY = ((clientY / vh) - 0.5) * 2;
+    appState.introSequence.setPointerPosition(normX, normY);
+  };
+
+  window.addEventListener(
+    "pointermove",
+    (event) => {
+      updatePointer(event.clientX, event.clientY);
+    },
+    { passive: true }
+  );
+
+  window.addEventListener(
+    "pointerleave",
+    () => {
+      if (appState.introSequence) {
+        appState.introSequence.resetPointerPosition();
+      }
+    },
+    { passive: true }
+  );
+}
+
 function bindMotionAndVisibilityWatchers() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
@@ -182,6 +259,9 @@ function bindMotionAndVisibilityWatchers() {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const syncMotionPreference = () => {
       const reduced = motionQuery.matches;
+      if (appState.entryParallax) {
+        appState.entryParallax.setReducedMotion(reduced);
+      }
       if (appState.snowfall) {
         appState.snowfall.setReducedMotion(reduced);
       }
@@ -211,11 +291,12 @@ function initAsciiEngine() {
     return;
   }
 
+  const entryParallax = new EntryParallax3D();
   const scrollController = new ScrollController({
     scrollTrackElement: scrollTrackEl
   });
   const renderer = new AsciiGridRenderer(canvasEl, stageViewportEl);
-  const tree3D = new AsciiTree3D();
+  const tree3D = new AsciiTree3D(appState.detailMode);
   const snowfall = new AsciiSnowfall(tree3D.handleSnowflakeCollision);
   snowfall.syncGridSize(renderer.cols, renderer.rows);
 
@@ -224,17 +305,24 @@ function initAsciiEngine() {
     onScrollUnlock: handleIntroScrollUnlock
   });
 
+  appState.entryParallax = entryParallax;
   appState.scrollController = scrollController;
   appState.gridRenderer = renderer;
   appState.tree3D = tree3D;
   appState.snowfall = snowfall;
   appState.introSequence = introSequence;
 
+  window.setTreeDetailMode = setTreeDetailMode;
+  window.getTreeDetailMode = getTreeDetailMode;
+
+  bindStagePointerParallax();
   bindMotionAndVisibilityWatchers();
 
   window.addEventListener("resize", handleViewportResize, { passive: true });
   if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", handleViewportResize, { passive: true });
+    window.visualViewport.addEventListener("resize", handleViewportResize, {
+      passive: true
+    });
   }
   if (typeof window.ResizeObserver === "function" && stageViewportEl) {
     const observer = new window.ResizeObserver(handleViewportResize);
@@ -273,6 +361,9 @@ function clearEntryValidationError(errorEl, inputShell, inputEl) {
 
 function closeEntryModal(modalEl, inputEl) {
   appState.isEntryOpen = false;
+  if (appState.entryParallax) {
+    appState.entryParallax.stop();
+  }
   if (inputEl) {
     inputEl.blur();
   }
@@ -285,7 +376,7 @@ function closeEntryModal(modalEl, inputEl) {
     if (!appState.isEntryOpen) {
       modalEl.hidden = true;
     }
-  }, 230);
+  }, 260);
 }
 
 function hideStageStatusBadge() {
@@ -380,6 +471,9 @@ function initEntryModal() {
     appState.visitor = visitorProfile;
     closeEntryModal(modalEl, inputEl);
     hideStageStatusBadge();
+    if (appState.snowfall) {
+      appState.snowfall.beginGradualStart();
+    }
     if (appState.tree3D) {
       appState.tree3D.resetSnowAccumulation();
     }

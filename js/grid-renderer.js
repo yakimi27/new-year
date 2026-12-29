@@ -1,4 +1,11 @@
-import { COLOR_INDEX, GRID_CONFIG, PALETTE } from "./config.js";
+import {
+  ACTIVE_TREE_DETAIL_MODE,
+  COLOR_INDEX,
+  GRID_CONFIG,
+  GRID_PRESETS,
+  PALETTE,
+  TREE_DETAIL_MODES
+} from "./config.js";
 
 function clamp(value, min, max) {
   if (value < min) {
@@ -34,6 +41,10 @@ export class AsciiGridRenderer {
 
     this.glyphCount = GRID_CONFIG.ASCII_MAX_CODE - GRID_CONFIG.ASCII_MIN_CODE + 1;
     this.unitAdvanceRatio = this.measureUnitAdvanceRatio();
+    this.detailMode =
+      ACTIVE_TREE_DETAIL_MODE === TREE_DETAIL_MODES.STANDARD
+        ? TREE_DETAIL_MODES.STANDARD
+        : TREE_DETAIL_MODES.ULTRA;
 
     this.viewportWidth = 0;
     this.viewportHeight = 0;
@@ -91,39 +102,59 @@ export class AsciiGridRenderer {
     return { width, height, dpr };
   }
 
+  setDetailMode(mode) {
+    const normalized =
+      mode === TREE_DETAIL_MODES.STANDARD
+        ? TREE_DETAIL_MODES.STANDARD
+        : TREE_DETAIL_MODES.ULTRA;
+    if (normalized === this.detailMode) {
+      return false;
+    }
+    this.detailMode = normalized;
+    this.viewportWidth = 0;
+    this.viewportHeight = 0;
+    return this.resize();
+  }
+
+  getDetailMode() {
+    return this.detailMode;
+  }
+
   computeCellMetrics(viewportWidth, viewportHeight, dpr) {
+    const preset =
+      GRID_PRESETS[this.detailMode] || GRID_PRESETS[TREE_DETAIL_MODES.ULTRA];
     const isMobile = viewportWidth < GRID_CONFIG.MOBILE_BREAKPOINT;
     const targetCols = isMobile
       ? clamp(
-          Math.round(viewportWidth / GRID_CONFIG.MOBILE_COL_DIVISOR),
-          GRID_CONFIG.MOBILE_MIN_COLS,
-          GRID_CONFIG.MOBILE_MAX_COLS
+          Math.round(viewportWidth / preset.MOBILE_COL_DIVISOR),
+          preset.MOBILE_MIN_COLS,
+          preset.MOBILE_MAX_COLS
         )
       : clamp(
-          Math.round(viewportWidth / GRID_CONFIG.DESKTOP_COL_DIVISOR),
-          GRID_CONFIG.DESKTOP_MIN_COLS,
-          GRID_CONFIG.DESKTOP_MAX_COLS
+          Math.round(viewportWidth / preset.DESKTOP_COL_DIVISOR),
+          preset.DESKTOP_MIN_COLS,
+          preset.DESKTOP_MAX_COLS
         );
 
     const minFontCss = isMobile
-      ? GRID_CONFIG.MOBILE_MIN_FONT_PX
-      : GRID_CONFIG.DESKTOP_MIN_FONT_PX;
+      ? preset.MOBILE_MIN_FONT_PX
+      : preset.DESKTOP_MIN_FONT_PX;
     const maxFontCss = isMobile
-      ? GRID_CONFIG.MOBILE_MAX_FONT_PX
-      : GRID_CONFIG.DESKTOP_MAX_FONT_PX;
+      ? preset.MOBILE_MAX_FONT_PX
+      : preset.DESKTOP_MAX_FONT_PX;
 
     const fontByWidth = viewportWidth / (targetCols * this.unitAdvanceRatio);
     const fontByHeight =
-      viewportHeight / (GRID_CONFIG.MIN_TARGET_ROWS * GRID_CONFIG.LINE_HEIGHT_RATIO);
+      viewportHeight / (preset.MIN_TARGET_ROWS * preset.LINE_HEIGHT_RATIO);
     const fontSizeCss = clamp(Math.min(fontByWidth, fontByHeight), minFontCss, maxFontCss);
 
     const fontPxDevice = Math.max(8, Math.round(fontSizeCss * dpr));
     this.measureCtx.font = `${fontPxDevice}px ${GRID_CONFIG.FONT_STACK}`;
     const rawAdvance = this.measureCtx.measureText("M").width;
-    const cellWidthDevice = Math.max(5, Math.round(rawAdvance));
+    const cellWidthDevice = Math.max(4, Math.round(rawAdvance));
     const cellHeightDevice = Math.max(
-      8,
-      Math.round(fontPxDevice * GRID_CONFIG.LINE_HEIGHT_RATIO)
+      7,
+      Math.round(fontPxDevice * preset.LINE_HEIGHT_RATIO)
     );
 
     return {

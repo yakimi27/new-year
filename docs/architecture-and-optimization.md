@@ -102,6 +102,7 @@ css/
 js/
   main.js
   config.js
+  entry-3d.js
   visitor.js
   wishes.js
   grid-renderer.js
@@ -111,3 +112,14 @@ js/
   gifts-ui.js
   scroll-controller.js
 ```
+
+---
+
+## 7. Tree & Gift Detalization Switch (`standard` vs `ultra`)
+
+To compare the standard 3D sculptural tree/gifts against the high-detail botanical spruce and luxury 3D gift packages without exposing any toggle in the visitor UI:
+
+- **Static Code Switch (`js/config.js`, top of file)**:
+  Set `ACTIVE_TREE_DETAIL_MODE` to `TREE_DETAIL_MODES.ULTRA` (`"ultra"`, default) or `TREE_DETAIL_MODES.STANDARD` (`"standard"`).
+- **Live DevTools Console Switch**:
+  Call `window.setTreeDetailMode("standard")` or `window.setTreeDetailMode("ultra")` at runtime to hot-swap both the grid resolution and the 3D tree/gift meshes instantaneously.

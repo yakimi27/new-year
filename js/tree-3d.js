@@ -1,8 +1,10 @@
 import {
+  ACTIVE_TREE_DETAIL_MODE,
   COLOR_INDEX,
   GRID_CONFIG,
   MATERIAL_CONFIG,
   TREE_CONFIG,
+  TREE_DETAIL_MODES,
   getMaterialColorIndex
 } from "./config.js";
 
@@ -15,7 +17,7 @@ const RAMP_MAX_INDEX = RAMP_CODES.length - 1;
 
 const SNOW_DUST_CODES = new Uint16Array([46, 126, 42]);
 
-const WHORL_SPECS = Object.freeze([
+const STANDARD_WHORL_SPECS = Object.freeze([
   Object.freeze({
     count: 11,
     yBase: -0.74,
@@ -106,7 +108,131 @@ const WHORL_SPECS = Object.freeze([
   })
 ]);
 
-const GIFT_BOX_SPECS = Object.freeze([
+const ULTRA_WHORL_SPECS = Object.freeze([
+  Object.freeze({
+    count: 13,
+    yBase: -0.78,
+    len: 1.38,
+    width: 0.31,
+    arch: 0.155,
+    droop: 0.35,
+    curl: 0.14,
+    rot: 0.0,
+    ao: 0.92
+  }),
+  Object.freeze({
+    count: 12,
+    yBase: -0.58,
+    len: 1.27,
+    width: 0.29,
+    arch: 0.15,
+    droop: 0.32,
+    curl: 0.13,
+    rot: 0.24,
+    ao: 0.93
+  }),
+  Object.freeze({
+    count: 12,
+    yBase: -0.38,
+    len: 1.15,
+    width: 0.27,
+    arch: 0.14,
+    droop: 0.29,
+    curl: 0.12,
+    rot: 0.51,
+    ao: 0.95
+  }),
+  Object.freeze({
+    count: 11,
+    yBase: -0.18,
+    len: 1.03,
+    width: 0.25,
+    arch: 0.135,
+    droop: 0.26,
+    curl: 0.11,
+    rot: 0.81,
+    ao: 0.96
+  }),
+  Object.freeze({
+    count: 10,
+    yBase: 0.01,
+    len: 0.91,
+    width: 0.23,
+    arch: 0.125,
+    droop: 0.23,
+    curl: 0.1,
+    rot: 1.13,
+    ao: 0.97
+  }),
+  Object.freeze({
+    count: 10,
+    yBase: 0.2,
+    len: 0.8,
+    width: 0.21,
+    arch: 0.115,
+    droop: 0.2,
+    curl: 0.09,
+    rot: 1.47,
+    ao: 0.98
+  }),
+  Object.freeze({
+    count: 9,
+    yBase: 0.38,
+    len: 0.68,
+    width: 0.19,
+    arch: 0.105,
+    droop: 0.17,
+    curl: 0.085,
+    rot: 1.83,
+    ao: 0.98
+  }),
+  Object.freeze({
+    count: 8,
+    yBase: 0.56,
+    len: 0.57,
+    width: 0.17,
+    arch: 0.095,
+    droop: 0.14,
+    curl: 0.075,
+    rot: 2.21,
+    ao: 0.99
+  }),
+  Object.freeze({
+    count: 8,
+    yBase: 0.73,
+    len: 0.46,
+    width: 0.15,
+    arch: 0.08,
+    droop: 0.11,
+    curl: 0.065,
+    rot: 2.61,
+    ao: 1.0
+  }),
+  Object.freeze({
+    count: 7,
+    yBase: 0.89,
+    len: 0.35,
+    width: 0.13,
+    arch: 0.07,
+    droop: 0.085,
+    curl: 0.055,
+    rot: 3.04,
+    ao: 1.0
+  }),
+  Object.freeze({
+    count: 6,
+    yBase: 1.04,
+    len: 0.24,
+    width: 0.105,
+    arch: 0.055,
+    droop: 0.06,
+    curl: 0.04,
+    rot: 3.49,
+    ao: 1.0
+  })
+]);
+
+const STANDARD_GIFT_SPECS = Object.freeze([
   Object.freeze({
     id: 1,
     cx: -0.9,
@@ -210,7 +336,7 @@ function evaluateBoughCenterline(spec, baseAngle, u) {
 }
 
 export class AsciiTree3D {
-  constructor() {
+  constructor(initialMode = ACTIVE_TREE_DETAIL_MODE) {
     this.angleY = 0.38;
     this.elapsed = 0;
     this.scrollProgress = 0;
@@ -219,24 +345,21 @@ export class AsciiTree3D {
     this.hoveredGiftId = 0;
     this.openedGiftMask = 0;
 
-    this.tierCount = TREE_CONFIG.TIER_COUNT;
+    this.detailMode =
+      initialMode === TREE_DETAIL_MODES.STANDARD
+        ? TREE_DETAIL_MODES.STANDARD
+        : TREE_DETAIL_MODES.ULTRA;
+
     this.angleSectors = TREE_CONFIG.SNOW_ANGLE_SECTORS;
-    this.totalSnowSlots = this.tierCount * this.angleSectors;
-
-    this.snowCap = Array.from(
-      { length: this.tierCount },
-      () => new Uint8Array(this.angleSectors)
-    );
-    this.snowGlyph = Array.from(
-      { length: this.tierCount },
-      () => new Uint16Array(this.angleSectors)
-    );
-    this.tierWasActive = new Uint8Array(this.tierCount);
-
-    this.snowAnchorX = new Float32Array(this.totalSnowSlots);
-    this.snowAnchorY = new Float32Array(this.totalSnowSlots);
-    this.snowAnchorZ = new Float32Array(this.totalSnowSlots);
-    this.snowAnchorValid = new Uint8Array(this.totalSnowSlots);
+    this.tierCount = 0;
+    this.totalSnowSlots = 0;
+    this.snowCap = [];
+    this.snowGlyph = [];
+    this.tierWasActive = new Uint8Array(0);
+    this.snowAnchorX = new Float32Array(0);
+    this.snowAnchorY = new Float32Array(0);
+    this.snowAnchorZ = new Float32Array(0);
+    this.snowAnchorValid = new Uint8Array(0);
 
     this.collisionCapacity = 0;
     this.lastCols = 0;
@@ -267,8 +390,54 @@ export class AsciiTree3D {
     this.pSnowSlot = null;
     this.pTwinkle = null;
 
-    this.buildSculpturalMesh();
+    this.rebuildForActiveMode();
     this.handleSnowflakeCollision = this.handleSnowflakeCollision.bind(this);
+  }
+
+  setDetailMode(mode) {
+    const normalized =
+      mode === TREE_DETAIL_MODES.STANDARD
+        ? TREE_DETAIL_MODES.STANDARD
+        : TREE_DETAIL_MODES.ULTRA;
+    if (normalized === this.detailMode && this.pointCount > 0) {
+      return false;
+    }
+    this.detailMode = normalized;
+    this.rebuildForActiveMode();
+    return true;
+  }
+
+  getDetailMode() {
+    return this.detailMode;
+  }
+
+  getActiveWhorlSpecs() {
+    return this.detailMode === TREE_DETAIL_MODES.ULTRA
+      ? ULTRA_WHORL_SPECS
+      : STANDARD_WHORL_SPECS;
+  }
+
+  rebuildForActiveMode() {
+    const whorls = this.getActiveWhorlSpecs();
+    this.tierCount = whorls.length;
+    this.totalSnowSlots = this.tierCount * this.angleSectors;
+
+    this.snowCap = Array.from(
+      { length: this.tierCount },
+      () => new Uint8Array(this.angleSectors)
+    );
+    this.snowGlyph = Array.from(
+      { length: this.tierCount },
+      () => new Uint16Array(this.angleSectors)
+    );
+    this.tierWasActive = new Uint8Array(this.tierCount);
+
+    this.snowAnchorX = new Float32Array(this.totalSnowSlots);
+    this.snowAnchorY = new Float32Array(this.totalSnowSlots);
+    this.snowAnchorZ = new Float32Array(this.totalSnowSlots);
+    this.snowAnchorValid = new Uint8Array(this.totalSnowSlots);
+
+    this.buildSculpturalMesh();
   }
 
   sampleSurface(collector, uSteps, vSteps, options, evalFn) {
@@ -320,9 +489,10 @@ export class AsciiTree3D {
         ny /= nLen;
         nz /= nLen;
 
+        const partAo = p.ao !== undefined ? p.ao : aoBase;
         const aoVal = aoFn
-          ? clamp(aoFn(u, v, aoBase), 0.14, 1.0)
-          : clamp(aoBase * (0.45 + 0.55 * u), 0.16, 1.0);
+          ? clamp(aoFn(u, v, partAo), 0.12, 1.0)
+          : clamp(partAo * (0.45 + 0.55 * u), 0.14, 1.0);
 
         const revealWindow = revealFn(u, v);
         const snowSlot = snowSlotFn ? snowSlotFn(u, v, p, ny) : -1;
@@ -342,7 +512,7 @@ export class AsciiTree3D {
           isLid,
           rotates,
           snowSlot,
-          twinkle: twinkleBase
+          twinkle: p.twinkle !== undefined ? p.twinkle : twinkleBase
         });
       }
     }
@@ -350,14 +520,22 @@ export class AsciiTree3D {
 
   buildSculpturalMesh() {
     const collector = [];
+    const isUltra = this.detailMode === TREE_DETAIL_MODES.ULTRA;
 
-    this.addGroundSnowDrift(collector);
-    this.addOrganicTrunkAndRoots(collector);
-    this.addBotanicalFirWhorls(collector);
-    this.addFestoonedGarlandTubes(collector);
-    this.addSphericalGlassBaubles(collector);
-    this.addFacetedBethlehemStar(collector);
-    this.addSculpted3DGifts(collector);
+    this.addGroundSnowDrift(collector, isUltra);
+    this.addOrganicTrunkAndRoots(collector, isUltra);
+    this.addBotanicalFirWhorls(collector, isUltra);
+    this.addFestoonedGarlandTubes(collector, isUltra);
+    this.addSphericalGlassBaubles(collector, isUltra);
+
+    if (isUltra) {
+      this.addUltraFinialDropsAndCandles(collector);
+      this.addUltraHaloBethlehemStar(collector);
+      this.addUltraLuxury3DGifts(collector);
+    } else {
+      this.addStandardBethlehemStar(collector);
+      this.addStandard3DGifts(collector);
+    }
 
     const count = collector.length;
     this.pointCount = count;
@@ -398,50 +576,62 @@ export class AsciiTree3D {
     }
   }
 
-  addGroundSnowDrift(collector) {
+  addGroundSnowDrift(collector, isUltra) {
     this.sampleSurface(
       collector,
-      10,
-      44,
+      isUltra ? 16 : 10,
+      isUltra ? 60 : 44,
       {
         material: MATERIAL_CONFIG.SNOW_SURFACE,
-        aoBase: 0.56,
-        aoFn: (u, _v, base) => base * (1 - u * 0.48),
+        aoBase: isUltra ? 0.64 : 0.56,
+        aoFn: (u, v, base) => {
+          const ridge = isUltra
+            ? 0.88 + 0.12 * Math.sin(u * 14 + v * TWO_PI * 3)
+            : 1;
+          return base * ridge * (1 - u * 0.46);
+        },
         revealFn: (u) => [0.006 + u * 0.04, 0.055 + u * 0.05]
       },
       (u, v) => {
         const theta = v * TWO_PI;
-        const r = 0.16 + u * 1.42;
+        const r = 0.16 + u * (isUltra ? 1.54 : 1.42);
         const dune =
-          Math.cos(u * HALF_PI) * 0.095 +
-          Math.sin(theta * 5 + u * 3.5) * 0.022 * u;
+          Math.cos(u * HALF_PI) * 0.1 +
+          Math.sin(theta * 5 + u * 3.5) * 0.025 * u +
+          (isUltra ? Math.cos(u * 16 + theta * 2) * 0.012 * u : 0);
         const y = -1.53 + dune;
         return {
           x: r * Math.cos(theta),
           y,
           z: r * Math.sin(theta),
           cx: 0,
-          cy: -1.75,
+          cy: -1.78,
           cz: 0
         };
       }
     );
   }
 
-  addOrganicTrunkAndRoots(collector) {
+  addOrganicTrunkAndRoots(collector, isUltra) {
+    const rootCount = isUltra ? 9 : 7;
     this.sampleSurface(
       collector,
-      62,
-      22,
+      isUltra ? 74 : 62,
+      isUltra ? 26 : 22,
       {
         material: MATERIAL_CONFIG.BARK,
         aoBase: 0.9,
         aoFn: (u, v, base) => {
-          const groove = 0.82 + 0.18 * Math.cos(v * TWO_PI * 9 + u * 7);
+          const groove =
+            0.78 + 0.22 * Math.cos(v * TWO_PI * (isUltra ? 12 : 9) + u * 8);
           return base * groove * (0.72 + 0.28 * (1 - u * 0.45));
         },
         revealFn: (u) => {
-          const start = lerp(TREE_CONFIG.TRUNK_START, TREE_CONFIG.TRUNK_END - 0.03, u);
+          const start = lerp(
+            TREE_CONFIG.TRUNK_START,
+            TREE_CONFIG.TRUNK_END - 0.03,
+            u
+          );
           return [start, start + 0.03];
         }
       },
@@ -451,11 +641,17 @@ export class AsciiTree3D {
         const curveX = Math.sin(u * Math.PI * 1.15) * 0.032;
         const curveZ = Math.cos(u * Math.PI * 0.9) * 0.024 - 0.015;
 
-        const rootLobe = Math.max(0, Math.cos(7 * theta + u * 4.5));
+        const rootLobe = Math.max(0, Math.cos(rootCount * theta + u * 5.2));
         const rootButtress =
-          Math.exp(-u * 9.5) * (0.16 + 0.15 * rootLobe * rootLobe);
-        const barkFlute = 1 + 0.08 * Math.cos(10 * theta + u * 8);
-        const r = (0.205 * (1 - u * 0.78) + rootButtress) * barkFlute;
+          Math.exp(-u * (isUltra ? 8.8 : 9.5)) *
+          (0.16 + (isUltra ? 0.19 : 0.15) * rootLobe * rootLobe);
+        const barkFlute =
+          1 + (isUltra ? 0.095 : 0.08) * Math.cos(11 * theta + u * 9);
+        const knot =
+          isUltra && u > 0.22
+            ? Math.max(0, Math.cos(u * 26) * Math.cos(theta * 4 + u * 9)) * 0.024
+            : 0;
+        const r = (0.205 * (1 - u * 0.78) + rootButtress + knot) * barkFlute;
 
         return {
           x: curveX + r * Math.cos(theta),
@@ -469,17 +665,15 @@ export class AsciiTree3D {
     );
   }
 
-  addBotanicalFirWhorls(collector) {
+  addBotanicalFirWhorls(collector, isUltra) {
+    const whorls = this.getActiveWhorlSpecs();
     const whorlSpan =
       (TREE_CONFIG.TIERS_END - TREE_CONFIG.TIERS_START) / this.tierCount;
 
     for (let w = 0; w < this.tierCount; w += 1) {
-      const spec = WHORL_SPECS[w];
+      const spec = whorls[w];
       const wStart = TREE_CONFIG.TIERS_START + w * whorlSpan * 0.92;
-      const wEnd = Math.min(
-        TREE_CONFIG.TIERS_END,
-        wStart + whorlSpan * 1.32
-      );
+      const wEnd = Math.min(TREE_CONFIG.TIERS_END, wStart + whorlSpan * 1.32);
 
       for (let k = 0; k < spec.count; k += 1) {
         const baseAngle =
@@ -494,16 +688,19 @@ export class AsciiTree3D {
         const perpX = -dirZ;
         const perpZ = dirX;
 
+        const uMain = isUltra ? (w < 5 ? 23 : 19) : w < 4 ? 21 : 17;
+        const vMain = isUltra ? (w < 5 ? 13 : 11) : w < 4 ? 12 : 10;
+
         this.sampleSurface(
           collector,
-          w < 4 ? 21 : 17,
-          w < 4 ? 12 : 10,
+          uMain,
+          vMain,
           {
             material: MATERIAL_CONFIG.PINE,
             aoBase: spec.ao,
             aoFn: (u, v, base) => {
               const s = (v - 0.5) * 2;
-              const radialLight = 0.3 + 0.7 * Math.pow(u, 0.72);
+              const radialLight = 0.28 + 0.72 * Math.pow(u, 0.7);
               const ridgeLight = 0.74 + 0.26 * (1 - s * s);
               return base * radialLight * ridgeLight;
             },
@@ -522,7 +719,12 @@ export class AsciiTree3D {
                 Math.floor((theta / TWO_PI) * this.angleSectors) %
                 this.angleSectors;
               const slot = w * this.angleSectors + sector;
-              if (u >= 0.56 && u <= 0.76 && s <= 0.24 && this.snowAnchorValid[slot] === 0) {
+              if (
+                u >= 0.56 &&
+                u <= 0.76 &&
+                s <= 0.24 &&
+                this.snowAnchorValid[slot] === 0
+              ) {
                 this.snowAnchorX[slot] = pt.x;
                 this.snowAnchorY[slot] = pt.y + 0.042;
                 this.snowAnchorZ[slot] = pt.z;
@@ -533,18 +735,19 @@ export class AsciiTree3D {
           },
           (u, v) => {
             const s = (v - 0.5) * 2;
-            const twigScallop = 1 + 0.16 * Math.cos(u * Math.PI * 7.5);
+            const twigFreq = isUltra ? 9.5 : 7.5;
+            const twigScallop = 1 + 0.17 * Math.cos(u * Math.PI * twigFreq);
             const featherEnv =
               Math.sin(Math.pow(u, 0.64) * Math.PI * 0.95) * twigScallop;
             const side = s * spec.width * featherEnv;
             const forward = 0.055 + u * spec.len * lenScale;
 
             const crownCushion =
-              (1 - s * s) *
-              0.088 *
-              Math.sin(Math.pow(u, 0.55) * Math.PI);
+              (1 - s * s) * 0.088 * Math.sin(Math.pow(u, 0.55) * Math.PI);
             const needleSpray =
-              Math.cos(s * Math.PI * 3.5) * 0.016 * featherEnv -
+              Math.cos(s * Math.PI * (isUltra ? 4.5 : 3.5)) *
+                0.017 *
+                featherEnv -
               Math.abs(s) * 0.038 * featherEnv;
             const tipLift =
               Math.pow(Math.max(0, u - 0.7) / 0.3, 1.85) * spec.curl;
@@ -557,17 +760,77 @@ export class AsciiTree3D {
               crownCushion +
               needleSpray;
 
-            const centerRefY = y - 0.14;
             return {
               x: dirX * forward + perpX * side,
               y,
               z: dirZ * forward + perpZ * side,
               cx: dirX * forward * 0.7,
-              cy: centerRefY,
+              cy: y - 0.14,
               cz: dirZ * forward * 0.7
             };
           }
         );
+
+        if (isUltra && w < this.tierCount - 2) {
+          const forkPositions = [0.46, 0.7];
+          for (let fp = 0; fp < forkPositions.length; fp += 1) {
+            const uAnchor = forkPositions[fp];
+            const anchorPt = evaluateBoughCenterline(
+              spec,
+              baseAngle,
+              uAnchor * lenScale
+            );
+            const shootLen = spec.len * (fp === 0 ? 0.32 : 0.22);
+            const shootWidth = spec.width * 0.48;
+
+            for (let sideSign = -1; sideSign <= 1; sideSign += 2) {
+              const shootAngle = baseAngle + sideSign * 0.58;
+              const sdx = Math.cos(shootAngle);
+              const sdz = Math.sin(shootAngle);
+              const spx = -sdz;
+              const spz = sdx;
+
+              this.sampleSurface(
+                collector,
+                8,
+                5,
+                {
+                  material: MATERIAL_CONFIG.PINE,
+                  aoBase: spec.ao * 0.96,
+                  aoFn: (u, _v, base) => base * (0.55 + 0.45 * u),
+                  revealFn: (u) => {
+                    const s = lerp(
+                      wStart + (wEnd - wStart) * uAnchor * 0.8,
+                      wEnd - 0.015,
+                      u
+                    );
+                    return [s, s + 0.02];
+                  }
+                },
+                (u, v) => {
+                  const s = (v - 0.5) * 2;
+                  const env = Math.sin(Math.pow(u, 0.65) * Math.PI * 0.96);
+                  const lat = s * shootWidth * env;
+                  const fwd = u * shootLen;
+                  const lift =
+                    (1 - s * s) * 0.038 * env -
+                    Math.pow(u, 1.5) * 0.045 +
+                    Math.pow(Math.max(0, u - 0.65) / 0.35, 1.8) * 0.035;
+                  const y = anchorPt.y + lift;
+
+                  return {
+                    x: anchorPt.x + sdx * fwd + spx * lat,
+                    y,
+                    z: anchorPt.z + sdz * fwd + spz * lat,
+                    cx: anchorPt.x + sdx * fwd * 0.5,
+                    cy: y - 0.08,
+                    cz: anchorPt.z + sdz * fwd * 0.5
+                  };
+                }
+              );
+            }
+          }
+        }
 
         if (w < this.tierCount - 1 && k % 2 === 0) {
           const innerAngle = baseAngle + Math.PI / spec.count;
@@ -582,7 +845,7 @@ export class AsciiTree3D {
             6,
             {
               material: MATERIAL_CONFIG.PINE,
-              aoBase: spec.ao * 0.66,
+              aoBase: spec.ao * 0.64,
               aoFn: (u, _v, base) => base * (0.28 + 0.72 * u),
               revealFn: (u) => {
                 const s = lerp(wStart, wEnd - 0.025, u * 0.8);
@@ -619,8 +882,8 @@ export class AsciiTree3D {
     const crownStart = TREE_CONFIG.TIERS_END - 0.055;
     this.sampleSurface(
       collector,
-      16,
-      14,
+      isUltra ? 20 : 16,
+      isUltra ? 16 : 14,
       {
         material: MATERIAL_CONFIG.PINE,
         aoBase: 1.0,
@@ -652,27 +915,32 @@ export class AsciiTree3D {
     return lerp(1.32, 0.2, Math.pow(t, 0.88));
   }
 
-  addFestoonedGarlandTubes(collector) {
-    const turns = 3.65;
-    const yMin = -0.96;
+  addFestoonedGarlandTubes(collector, isUltra) {
+    const turns = isUltra ? 4.25 : 3.65;
+    const yMin = -0.98;
     const yMax = 1.06;
+    const strandCount = isUltra ? 3 : 2;
 
-    for (let strand = 0; strand < 2; strand += 1) {
-      const phaseOffset = strand * Math.PI;
-      const tubeRadius = strand === 0 ? 0.032 : 0.024;
-      const festoonLobes = strand === 0 ? 8 : 7;
+    for (let strand = 0; strand < strandCount; strand += 1) {
+      const isCounterPearl = strand === 2;
+      const phaseOffset = strand * (TWO_PI / strandCount);
+      const tubeRadius =
+        strand === 0 ? 0.032 : strand === 1 ? 0.024 : 0.019;
+      const festoonLobes = strand === 0 ? 9 : 8;
 
       const evalSpine = (u) => {
-        const theta = u * turns * TWO_PI + phaseOffset;
+        const dir = isCounterPearl ? -1 : 1;
+        const theta = dir * u * turns * TWO_PI + phaseOffset;
         const baseY = lerp(yMin, yMax, u);
-        const catenary =
-          -Math.abs(Math.sin(theta * festoonLobes * 0.5)) *
-          0.075 *
-          (1 - u * 0.48);
+        const catenary = isCounterPearl
+          ? Math.sin(theta * 3) * 0.025
+          : -Math.abs(Math.sin(theta * festoonLobes * 0.5)) *
+            0.078 *
+            (1 - u * 0.48);
         const y = baseY + catenary;
         const envR =
           this.evaluateTreeOuterRadius(baseY) *
-          (strand === 0 ? 0.98 : 0.92);
+          (strand === 0 ? 0.99 : strand === 1 ? 0.93 : 0.96);
         return {
           x: envR * Math.cos(theta),
           y,
@@ -680,15 +948,19 @@ export class AsciiTree3D {
         };
       };
 
+      const mat =
+        strand === 0
+          ? MATERIAL_CONFIG.GARLAND
+          : strand === 1
+            ? MATERIAL_CONFIG.AMBER_ORNAMENT
+            : MATERIAL_CONFIG.SILVER_ORNAMENT;
+
       this.sampleSurface(
         collector,
-        175,
+        isUltra ? 200 : 175,
         6,
         {
-          material:
-            strand === 0
-              ? MATERIAL_CONFIG.GARLAND
-              : MATERIAL_CONFIG.AMBER_ORNAMENT,
+          material: mat,
           aoBase: 0.98,
           aoFn: (_u, _v, base) => base,
           revealFn: (u) => {
@@ -699,7 +971,7 @@ export class AsciiTree3D {
             );
             return [s, s + 0.022];
           },
-          twinkle: strand === 0 ? 1.2 : 2.6
+          twinkle: 1.2 + strand * 1.3
         },
         (u, v) => {
           const c = evalSpine(u);
@@ -733,7 +1005,9 @@ export class AsciiTree3D {
           const qz = tx * py - ty * px;
 
           const phi = v * TWO_PI;
-          const beadPulse = 1 + 0.22 * Math.sin(u * Math.PI * 64);
+          const beadPulse = isCounterPearl
+            ? 0.65 + 0.65 * Math.abs(Math.sin(u * Math.PI * 86))
+            : 1 + 0.24 * Math.sin(u * Math.PI * 64);
           const r = tubeRadius * beadPulse;
           const cosP = Math.cos(phi);
           const sinP = Math.sin(phi);
@@ -751,7 +1025,8 @@ export class AsciiTree3D {
     }
   }
 
-  addSphericalGlassBaubles(collector) {
+  addSphericalGlassBaubles(collector, isUltra) {
+    const whorls = this.getActiveWhorlSpecs();
     const ornamentMaterials = [
       MATERIAL_CONFIG.RED_ORNAMENT,
       MATERIAL_CONFIG.STAR_GOLD,
@@ -760,33 +1035,36 @@ export class AsciiTree3D {
       MATERIAL_CONFIG.RED_ORNAMENT
     ];
 
+    const baublesPerWhorl = isUltra
+      ? [5, 5, 4, 4, 4, 3, 3, 3, 2, 1, 0]
+      : [5, 5, 4, 4, 3, 3, 2, 0];
+
     let baubleIdx = 0;
-    const baublesPerWhorl = [5, 5, 4, 4, 3, 3, 2, 0];
 
     for (let w = 0; w < this.tierCount; w += 1) {
-      const count = baublesPerWhorl[w];
+      const count = baublesPerWhorl[w] || 0;
       if (count <= 0) {
         continue;
       }
 
-      const spec = WHORL_SPECS[w];
+      const spec = whorls[w];
       const step = spec.count / count;
 
       for (let m = 0; m < count; m += 1) {
         const boughIdx = Math.floor(m * step + (w % 2) * 0.5) % spec.count;
         const baseAngle = spec.rot + (boughIdx * TWO_PI) / spec.count;
-        const anchorU = 0.79 + deterministicUnit(baubleIdx, 41) * 0.13;
+        const anchorU = 0.78 + deterministicUnit(baubleIdx, 41) * 0.14;
         const tip = evaluateBoughCenterline(spec, baseAngle, anchorU);
 
-        const radius = lerp(0.084, 0.058, w / this.tierCount);
+        const radius = lerp(isUltra ? 0.082 : 0.084, 0.054, w / this.tierCount);
         const cx = tip.x;
-        const cy = tip.y - radius * 1.12;
+        const cy = tip.y - radius * 1.15;
         const cz = tip.z;
 
         const mat =
           ornamentMaterials[(baubleIdx + w) % ornamentMaterials.length];
         const order = clamp(
-          (w * 0.8 + m / count * 0.35) / (this.tierCount - 1),
+          (w * 0.8 + (m / count) * 0.35) / Math.max(1, this.tierCount - 1),
           0,
           1
         );
@@ -799,8 +1077,8 @@ export class AsciiTree3D {
 
         this.sampleSurface(
           collector,
-          9,
-          14,
+          isUltra ? 10 : 9,
+          isUltra ? 16 : 14,
           {
             material: mat,
             aoBase: 1.0,
@@ -823,12 +1101,167 @@ export class AsciiTree3D {
           }
         );
 
+        if (isUltra) {
+          const capR = radius * 0.34;
+          const capBaseY = cy + radius * 0.92;
+          this.sampleSurface(
+            collector,
+            3,
+            8,
+            {
+              material: MATERIAL_CONFIG.STAR_GOLD,
+              aoBase: 1.0,
+              aoFn: () => 0.96,
+              revealFn: () => [rStart, rStart + 0.025]
+            },
+            (u, v) => {
+              const theta = v * TWO_PI;
+              const r = capR * (1 - u * 0.25);
+              return {
+                x: cx + r * Math.cos(theta),
+                y: capBaseY + u * radius * 0.32,
+                z: cz + r * Math.sin(theta),
+                cx,
+                cy: capBaseY,
+                cz
+              };
+            }
+          );
+        }
+
         baubleIdx += 1;
       }
     }
   }
 
-  addFacetedBethlehemStar(collector) {
+  addUltraFinialDropsAndCandles(collector) {
+    const whorls = ULTRA_WHORL_SPECS;
+
+    for (let w = 0; w < 7; w += 1) {
+      const spec = whorls[w];
+      const dropCount = 2;
+      for (let d = 0; d < dropCount; d += 1) {
+        const boughIdx =
+          Math.floor((d + 0.5) * (spec.count / dropCount) + w) % spec.count;
+        const angle = spec.rot + (boughIdx * TWO_PI) / spec.count;
+        const tip = evaluateBoughCenterline(spec, angle, 0.9);
+
+        const dropLen = lerp(0.19, 0.13, w / 7);
+        const dropRad = lerp(0.044, 0.032, w / 7);
+        const topY = tip.y - 0.02;
+        const mat =
+          (w + d) % 2 === 0
+            ? MATERIAL_CONFIG.SILVER_ORNAMENT
+            : MATERIAL_CONFIG.STAR_GOLD;
+        const rStart = lerp(
+          TREE_CONFIG.BAUBLES_START + 0.02,
+          TREE_CONFIG.BAUBLES_END - 0.015,
+          w / 7
+        );
+
+        this.sampleSurface(
+          collector,
+          10,
+          10,
+          {
+            material: mat,
+            aoBase: 1.0,
+            aoFn: (u) => 0.72 + 0.28 * Math.sin(u * Math.PI),
+            revealFn: () => [rStart, rStart + 0.022],
+            twinkle: 1.8 + w * 0.7 + d
+          },
+          (u, v) => {
+            const theta = v * TWO_PI;
+            const env =
+              Math.sin(Math.pow(u, 0.58) * Math.PI) * (1 - u * 0.35);
+            const flutes = 1 + 0.16 * Math.cos(6 * theta);
+            const r = dropRad * env * flutes;
+            const y = topY - u * dropLen;
+            return {
+              x: tip.x + r * Math.cos(theta),
+              y,
+              z: tip.z + r * Math.sin(theta),
+              cx: tip.x,
+              cy: y,
+              cz: tip.z
+            };
+          }
+        );
+      }
+    }
+
+    for (let w = 1; w < 9; w += 1) {
+      const spec = whorls[w];
+      const candleCount = 2;
+      for (let c = 0; c < candleCount; c += 1) {
+        const boughIdx =
+          Math.floor(c * (spec.count / candleCount) + 2 + w) % spec.count;
+        const angle = spec.rot + (boughIdx * TWO_PI) / spec.count;
+        const perch = evaluateBoughCenterline(spec, angle, 0.86);
+
+        const waxH = 0.095;
+        const waxR = 0.019;
+        const rStart = lerp(
+          TREE_CONFIG.BAUBLES_START + 0.03,
+          TREE_CONFIG.BAUBLES_END - 0.01,
+          w / 9
+        );
+
+        this.sampleSurface(
+          collector,
+          5,
+          7,
+          {
+            material: MATERIAL_CONFIG.SNOW_SURFACE,
+            aoBase: 0.96,
+            aoFn: () => 0.95,
+            revealFn: () => [rStart, rStart + 0.02]
+          },
+          (u, v) => {
+            const theta = v * TWO_PI;
+            return {
+              x: perch.x + waxR * Math.cos(theta),
+              y: perch.y + 0.01 + u * waxH,
+              z: perch.z + waxR * Math.sin(theta),
+              cx: perch.x,
+              cy: perch.y + 0.01 + u * waxH,
+              cz: perch.z
+            };
+          }
+        );
+
+        const flameBaseY = perch.y + 0.015 + waxH;
+        this.sampleSurface(
+          collector,
+          6,
+          7,
+          {
+            material: MATERIAL_CONFIG.STAR_GOLD,
+            aoBase: 1.0,
+            aoFn: () => 1.0,
+            revealFn: () => [rStart + 0.01, rStart + 0.025],
+            twinkle: 0.8 + w * 1.1 + c * 2.3
+          },
+          (u, v) => {
+            const theta = v * TWO_PI;
+            const flameEnv = Math.sin(Math.pow(u, 0.6) * Math.PI) * (1 - u * 0.45);
+            const r = 0.025 * flameEnv;
+            const y = flameBaseY + u * 0.068;
+            return {
+              x: perch.x + r * Math.cos(theta),
+              y,
+              z: perch.z + r * Math.sin(theta),
+              cx: perch.x,
+              cy: flameBaseY + 0.025,
+              cz: perch.z
+            };
+          }
+        );
+      }
+    }
+  }
+
+  addStandardBethlehemStar(collector) {
     const starCy = 1.54;
     const rays = [
       { dx: 0, dy: 1, dz: 0, len: 0.36, thick: 0.082 },
@@ -842,7 +1275,65 @@ export class AsciiTree3D {
       { dx: 0.707, dy: -0.707, dz: 0, len: 0.22, thick: 0.054 },
       { dx: -0.707, dy: -0.707, dz: 0, len: 0.22, thick: 0.054 }
     ];
+    this.buildStarRays(collector, starCy, rays, 9, 8);
+  }
 
+  addUltraHaloBethlehemStar(collector) {
+    const starCy = 1.56;
+    const rays = [
+      { dx: 0, dy: 1, dz: 0, len: 0.41, thick: 0.088 },
+      { dx: 0, dy: -1, dz: 0, len: 0.31, thick: 0.076 },
+      { dx: 1, dy: 0, dz: 0, len: 0.37, thick: 0.082 },
+      { dx: -1, dy: 0, dz: 0, len: 0.37, thick: 0.082 },
+      { dx: 0, dy: 0, dz: 1, len: 0.3, thick: 0.072 },
+      { dx: 0, dy: 0, dz: -1, len: 0.3, thick: 0.072 },
+      { dx: 0.707, dy: 0.707, dz: 0, len: 0.26, thick: 0.058 },
+      { dx: -0.707, dy: 0.707, dz: 0, len: 0.26, thick: 0.058 },
+      { dx: 0.707, dy: -0.707, dz: 0, len: 0.25, thick: 0.058 },
+      { dx: -0.707, dy: -0.707, dz: 0, len: 0.25, thick: 0.058 },
+      { dx: 0.577, dy: 0.577, dz: 0.577, len: 0.2, thick: 0.044 },
+      { dx: -0.577, dy: 0.577, dz: 0.577, len: 0.2, thick: 0.044 },
+      { dx: 0.577, dy: 0.577, dz: -0.577, len: 0.2, thick: 0.044 },
+      { dx: -0.577, dy: 0.577, dz: -0.577, len: 0.2, thick: 0.044 }
+    ];
+
+    this.buildStarRays(collector, starCy, rays, 11, 8);
+
+    const ringR = 0.23;
+    const tubeR = 0.017;
+    this.sampleSurface(
+      collector,
+      7,
+      40,
+      {
+        material: MATERIAL_CONFIG.GARLAND,
+        aoBase: 1.0,
+        aoFn: () => 0.96,
+        revealFn: () => [
+          TREE_CONFIG.STAR_START + 0.025,
+          TREE_CONFIG.STAR_END
+        ],
+        twinkle: 2.4
+      },
+      (u, v) => {
+        const phi = u * TWO_PI;
+        const theta = v * TWO_PI;
+        const cx = ringR * Math.cos(theta);
+        const cy = starCy + ringR * Math.sin(theta);
+        const r = ringR + tubeR * Math.cos(phi);
+        return {
+          x: r * Math.cos(theta),
+          y: starCy + r * Math.sin(theta),
+          z: tubeR * Math.sin(phi),
+          cx,
+          cy,
+          cz: 0
+        };
+      }
+    );
+  }
+
+  buildStarRays(collector, starCy, rays, uSteps, vSteps) {
     for (let r = 0; r < rays.length; r += 1) {
       const ray = rays[r];
       let ux = 0;
@@ -867,8 +1358,8 @@ export class AsciiTree3D {
 
       this.sampleSurface(
         collector,
-        9,
-        8,
+        uSteps,
+        vSteps,
         {
           material: MATERIAL_CONFIG.STAR_GOLD,
           aoBase: 1.0,
@@ -906,131 +1397,461 @@ export class AsciiTree3D {
     }
   }
 
-  addSculpted3DGifts(collector) {
-    for (let g = 0; g < GIFT_BOX_SPECS.length; g += 1) {
-      const box = GIFT_BOX_SPECS[g];
-      const cosB = Math.cos(box.yaw);
-      const sinB = Math.sin(box.yaw);
+  addStandard3DGifts(collector) {
+    for (let g = 0; g < STANDARD_GIFT_SPECS.length; g += 1) {
+      const box = STANDARD_GIFT_SPECS[g];
+      this.addRectangularGiftPackage(collector, box, false);
+    }
+  }
 
-      const toWorld = (lx, ly, lz, isTopLid = false) => ({
-        x: box.cx + lx * cosB + lz * sinB,
-        y: box.cy + ly,
-        z: box.cz - lx * sinB + lz * cosB,
-        cx: box.cx,
-        cy: isTopLid ? box.cy - 0.05 : box.cy,
-        cz: box.cz
-      });
+  addUltraLuxury3DGifts(collector) {
+    this.addRectangularGiftPackage(
+      collector,
+      {
+        id: 1,
+        cx: -0.92,
+        cy: -1.35,
+        cz: 0.52,
+        hx: 0.24,
+        hy: 0.175,
+        hz: 0.22,
+        yaw: 0.44,
+        boxMaterial: MATERIAL_CONFIG.RED_ORNAMENT,
+        ribbonMaterial: MATERIAL_CONFIG.STAR_GOLD,
+        revealStart: 0.8,
+        revealEnd: 0.87
+      },
+      true
+    );
 
-      const ribbonHalf = 0.046;
+    this.addRectangularGiftPackage(
+      collector,
+      {
+        id: 2,
+        cx: 0.0,
+        cy: -1.38,
+        cz: 0.88,
+        hx: 0.26,
+        hy: 0.145,
+        hz: 0.24,
+        yaw: -0.2,
+        boxMaterial: MATERIAL_CONFIG.GARLAND,
+        ribbonMaterial: MATERIAL_CONFIG.SILVER_ORNAMENT,
+        revealStart: 0.85,
+        revealEnd: 0.91,
+        skipTopBow: true
+      },
+      true
+    );
+
+    this.addRectangularGiftPackage(
+      collector,
+      {
+        id: 2,
+        cx: 0.0,
+        cy: -1.11,
+        cz: 0.88,
+        hx: 0.17,
+        hy: 0.115,
+        hz: 0.16,
+        yaw: 0.34,
+        boxMaterial: MATERIAL_CONFIG.RED_ORNAMENT,
+        ribbonMaterial: MATERIAL_CONFIG.SILVER_ORNAMENT,
+        revealStart: 0.875,
+        revealEnd: 0.93
+      },
+      true
+    );
+
+    this.addCylindricalHatboxGift(collector, {
+      id: 3,
+      cx: 0.92,
+      cy: -1.35,
+      cz: 0.5,
+      radius: 0.245,
+      hy: 0.17,
+      yaw: -0.45,
+      boxMaterial: MATERIAL_CONFIG.SILVER_ORNAMENT,
+      ribbonMaterial: MATERIAL_CONFIG.AMBER_ORNAMENT,
+      revealStart: 0.9,
+      revealEnd: 0.98
+    });
+  }
+
+  addRectangularGiftPackage(collector, box, isUltra) {
+    const cosB = Math.cos(box.yaw);
+    const sinB = Math.sin(box.yaw);
+
+    const toWorld = (lx, ly, lz, isTopLid = false) => ({
+      x: box.cx + lx * cosB + lz * sinB,
+      y: box.cy + ly,
+      z: box.cz - lx * sinB + lz * cosB,
+      cx: box.cx,
+      cy: isTopLid ? box.cy - 0.05 : box.cy,
+      cz: box.cz
+    });
+
+    const ribbonHalf = isUltra ? 0.044 : 0.046;
+    const lidScale = isUltra ? 1.075 : 1.04;
+    const lidRimDrop = isUltra ? 0.056 : 0;
+
+    this.sampleSurface(
+      collector,
+      isUltra ? 16 : 12,
+      isUltra ? 16 : 12,
+      {
+        material: box.boxMaterial,
+        aoBase: 0.98,
+        giftId: box.id,
+        isLid: true,
+        rotates: false,
+        aoFn: (_u, _v, base) => base,
+        revealFn: () => [box.revealStart, box.revealEnd]
+      },
+      (u, v) => {
+        const lx = (u * 2 - 1) * box.hx * lidScale;
+        const lz = (v * 2 - 1) * box.hz * lidScale;
+        const absRx = Math.abs(lx);
+        const absRz = Math.abs(lz);
+        const isRibbon = absRx < ribbonHalf || absRz < ribbonHalf;
+        const ribbonEdge =
+          isUltra &&
+          ((absRx > ribbonHalf * 0.72 && absRx < ribbonHalf) ||
+            (absRz > ribbonHalf * 0.72 && absRz < ribbonHalf));
+        const lift = isRibbon ? (ribbonEdge ? 0.022 : 0.016) : 0;
+        const pt = toWorld(lx, box.hy + lift, lz, true);
+        pt.material = isRibbon ? box.ribbonMaterial : box.boxMaterial;
+        return pt;
+      }
+    );
+
+    const faces = [
+      { axX: 1, axZ: 0, normZ: 1, spanW: box.hx, depth: box.hz },
+      { axX: 1, axZ: 0, normZ: -1, spanW: box.hx, depth: -box.hz },
+      { axX: 0, axZ: 1, normX: 1, spanW: box.hz, depth: box.hx },
+      { axX: 0, axZ: 1, normX: -1, spanW: box.hz, depth: -box.hx }
+    ];
+
+    for (let f = 0; f < faces.length; f += 1) {
+      const face = faces[f];
 
       this.sampleSurface(
         collector,
-        12,
-        12,
+        isUltra ? 16 : 12,
+        isUltra ? 14 : 10,
         {
           material: box.boxMaterial,
-          aoBase: 0.96,
+          aoBase: 0.92,
           giftId: box.id,
-          isLid: true,
+          isLid: false,
           rotates: false,
-          aoFn: () => 0.98,
-          revealFn: () => [box.revealStart, box.revealEnd]
+          aoFn: (_u, v, base) => {
+            const underLidShadow =
+              isUltra && v > 0.74 && v < 0.86 ? 0.52 : 1;
+            return base * underLidShadow * (0.58 + 0.42 * v);
+          },
+          revealFn: (_u, v) => {
+            const s = lerp(box.revealStart, box.revealEnd - 0.02, v * 0.5);
+            return [s, box.revealEnd];
+          }
         },
         (u, v) => {
-          const lx = (u * 2 - 1) * box.hx * 1.04;
-          const lz = (v * 2 - 1) * box.hz * 1.04;
+          const isLidSkirt = isUltra && v >= 0.84;
+          const skirtOut = isLidSkirt ? box.hx * 0.075 : 0;
+          const across =
+            (u * 2 - 1) * (face.spanW + (isLidSkirt ? skirtOut : 0));
+          const ly = (v * 2 - 1) * box.hy;
           const isRibbon =
-            Math.abs(lx) < ribbonHalf || Math.abs(lz) < ribbonHalf;
-          const lift = isRibbon ? 0.014 : 0;
-          const pt = toWorld(lx, box.hy + lift, lz, true);
+            Math.abs(across) < ribbonHalf ||
+            (!isUltra && v > 0.82 && Math.abs(ly - box.hy * 0.88) < 0.03);
+          const bump = (isRibbon ? 0.015 : 0) + skirtOut;
+
+          let lx = 0;
+          let lz = 0;
+          if (face.axX === 1) {
+            lx = across;
+            lz = face.depth + (face.normZ > 0 ? bump : -bump);
+          } else {
+            lz = across;
+            lx = face.depth + (face.normX > 0 ? bump : -bump);
+          }
+
+          const pt = toWorld(lx, ly, lz, isLidSkirt);
           pt.material = isRibbon ? box.ribbonMaterial : box.boxMaterial;
           return pt;
         }
       );
 
-      const faces = [
-        { axX: 1, axZ: 0, normZ: 1, spanW: box.hx, depth: box.hz },
-        { axX: 1, axZ: 0, normZ: -1, spanW: box.hx, depth: -box.hz },
-        { axX: 0, axZ: 1, normX: 1, spanW: box.hz, depth: box.hx },
-        { axX: 0, axZ: 1, normX: -1, spanW: box.hz, depth: -box.hx }
-      ];
-
-      for (let f = 0; f < faces.length; f += 1) {
-        const face = faces[f];
+      if (isUltra && lidRimDrop > 0) {
         this.sampleSurface(
           collector,
-          12,
-          10,
+          14,
+          4,
           {
             material: box.boxMaterial,
-            aoBase: 0.9,
+            aoBase: 0.96,
             giftId: box.id,
-            isLid: false,
+            isLid: true,
             rotates: false,
-            aoFn: (_u, v, base) => base * (0.58 + 0.42 * v),
-            revealFn: (_u, v) => {
-              const s = lerp(box.revealStart, box.revealEnd - 0.02, v * 0.5);
-              return [s, box.revealEnd];
-            }
+            aoFn: () => 0.94,
+            revealFn: () => [box.revealStart + 0.01, box.revealEnd]
           },
           (u, v) => {
-            const across = (u * 2 - 1) * face.spanW;
-            const ly = (v * 2 - 1) * box.hy;
-            const isRibbon =
-              Math.abs(across) < ribbonHalf ||
-              (v > 0.82 && Math.abs(ly - box.hy * 0.88) < 0.03);
-            const bump = isRibbon ? 0.014 : 0;
+            const across = (u * 2 - 1) * face.spanW * lidScale;
+            const ly = box.hy - v * lidRimDrop;
+            const isRibbon = Math.abs(across) < ribbonHalf;
+            const depthOut =
+              (face.axX === 1 ? box.hz : box.hx) * lidScale +
+              (isRibbon ? 0.015 : 0);
 
             let lx = 0;
             let lz = 0;
             if (face.axX === 1) {
               lx = across;
-              lz = face.depth + (face.normZ > 0 ? bump : -bump);
+              lz = face.normZ > 0 ? depthOut : -depthOut;
             } else {
               lz = across;
-              lx = face.depth + (face.normX > 0 ? bump : -bump);
+              lx = face.normX > 0 ? depthOut : -depthOut;
             }
 
-            const pt = toWorld(lx, ly, lz, false);
+            const pt = toWorld(lx, ly, lz, true);
             pt.material = isRibbon ? box.ribbonMaterial : box.boxMaterial;
             return pt;
           }
         );
       }
+    }
 
-      const loopCount = 4;
-      for (let l = 0; l < loopCount; l += 1) {
-        const loopAngle = (l * TWO_PI) / loopCount + 0.38;
-        const dirX = Math.cos(loopAngle);
-        const dirZ = Math.sin(loopAngle);
-        const perpX = -dirZ;
-        const perpZ = dirX;
+    if (!box.skipTopBow) {
+      this.addFloristBowRosette(
+        collector,
+        toWorld,
+        box.hy + 0.018,
+        box.hx,
+        box.hz,
+        box.ribbonMaterial,
+        box.id,
+        box.revealStart + 0.02,
+        box.revealEnd,
+        isUltra
+      );
+    }
+  }
 
-        this.sampleSurface(
-          collector,
-          12,
-          5,
-          {
-            material: box.ribbonMaterial,
-            aoBase: 1.0,
-            giftId: box.id,
-            isLid: true,
-            rotates: false,
-            aoFn: (u) => 0.78 + 0.22 * Math.sin(u * Math.PI),
-            revealFn: () => [box.revealStart + 0.02, box.revealEnd]
-          },
-          (u, v) => {
-            const s = (v - 0.5) * 2;
-            const archR = Math.sin(u * Math.PI) * 0.14;
-            const archY = Math.sin(u * Math.PI) * 0.11 * (1 - u * 0.25);
-            const bandW = s * 0.034 * (0.55 + 0.45 * Math.sin(u * Math.PI));
-            const lx = dirX * archR + perpX * bandW;
-            const lz = dirZ * archR + perpZ * bandW;
-            const ly = box.hy + 0.018 + archY;
-            return toWorld(lx, ly, lz, true);
-          }
-        );
+  addCylindricalHatboxGift(collector, drum) {
+    const cosB = Math.cos(drum.yaw);
+    const sinB = Math.sin(drum.yaw);
+    const toWorld = (lx, ly, lz, isTopLid = false) => ({
+      x: drum.cx + lx * cosB + lz * sinB,
+      y: drum.cy + ly,
+      z: drum.cz - lx * sinB + lz * cosB,
+      cx: drum.cx,
+      cy: isTopLid ? drum.cy - 0.05 : drum.cy,
+      cz: drum.cz
+    });
+
+    const lidR = drum.radius * 1.075;
+
+    this.sampleSurface(
+      collector,
+      10,
+      36,
+      {
+        material: drum.boxMaterial,
+        aoBase: 0.98,
+        giftId: drum.id,
+        isLid: true,
+        rotates: false,
+        aoFn: () => 0.98,
+        revealFn: () => [drum.revealStart, drum.revealEnd]
+      },
+      (u, v) => {
+        const theta = v * TWO_PI;
+        const r = u * lidR;
+        const lx = r * Math.cos(theta);
+        const lz = r * Math.sin(theta);
+        const isRibbon =
+          Math.abs(Math.sin(theta * 3)) < 0.24 || u < 0.18;
+        const pt = toWorld(lx, drum.hy + (isRibbon ? 0.016 : 0), lz, true);
+        pt.material = isRibbon ? drum.ribbonMaterial : drum.boxMaterial;
+        return pt;
       }
+    );
+
+    this.sampleSurface(
+      collector,
+      38,
+      14,
+      {
+        material: drum.boxMaterial,
+        aoBase: 0.92,
+        giftId: drum.id,
+        isLid: false,
+        rotates: false,
+        aoFn: (_u, v, base) => {
+          const underLid = v > 0.72 && v < 0.84 ? 0.54 : 1;
+          return base * underLid * (0.58 + 0.42 * v);
+        },
+        revealFn: (_u, v) => [
+          lerp(drum.revealStart, drum.revealEnd - 0.02, v * 0.5),
+          drum.revealEnd
+        ]
+      },
+      (u, v) => {
+        const theta = u * TWO_PI;
+        const isLidBand = v >= 0.84;
+        const isRibbon = Math.abs(Math.sin(theta * 3)) < 0.21;
+        const pleat = 1 + 0.025 * Math.cos(theta * 18);
+        const r =
+          (isLidBand ? lidR : drum.radius * pleat) +
+          (isRibbon ? 0.014 : 0);
+        const ly = (v * 2 - 1) * drum.hy;
+        const pt = toWorld(r * Math.cos(theta), ly, r * Math.sin(theta), isLidBand);
+        pt.material = isRibbon ? drum.ribbonMaterial : drum.boxMaterial;
+        return pt;
+      }
+    );
+
+    this.addFloristBowRosette(
+      collector,
+      toWorld,
+      drum.hy + 0.018,
+      drum.radius * 0.92,
+      drum.radius * 0.92,
+      drum.ribbonMaterial,
+      drum.id,
+      drum.revealStart + 0.02,
+      drum.revealEnd,
+      true
+    );
+  }
+
+  addFloristBowRosette(
+    collector,
+    toWorld,
+    topY,
+    spanX,
+    spanZ,
+    ribbonMaterial,
+    giftId,
+    rStart,
+    rEnd,
+    isUltra
+  ) {
+    const outerLoops = isUltra ? 6 : 4;
+    for (let l = 0; l < outerLoops; l += 1) {
+      const loopAngle = (l * TWO_PI) / outerLoops + 0.35;
+      const dirX = Math.cos(loopAngle);
+      const dirZ = Math.sin(loopAngle);
+      const perpX = -dirZ;
+      const perpZ = dirX;
+
+      this.sampleSurface(
+        collector,
+        isUltra ? 14 : 12,
+        isUltra ? 6 : 5,
+        {
+          material: ribbonMaterial,
+          aoBase: 1.0,
+          giftId,
+          isLid: true,
+          rotates: false,
+          aoFn: (u) => 0.76 + 0.24 * Math.sin(u * Math.PI),
+          revealFn: () => [rStart, rEnd]
+        },
+        (u, v) => {
+          const s = (v - 0.5) * 2;
+          const archR = Math.sin(u * Math.PI) * (isUltra ? 0.155 : 0.14);
+          const archY = Math.sin(u * Math.PI) * (isUltra ? 0.115 : 0.11) * (1 - u * 0.22);
+          const cup = (1 - s * s) * 0.012 * Math.sin(u * Math.PI);
+          const bandW = s * 0.036 * (0.55 + 0.45 * Math.sin(u * Math.PI));
+          return toWorld(
+            dirX * archR + perpX * bandW,
+            topY + archY + cup,
+            dirZ * archR + perpZ * bandW,
+            true
+          );
+        }
+      );
+    }
+
+    if (!isUltra) {
+      return;
+    }
+
+    for (let l = 0; l < 4; l += 1) {
+      const loopAngle = (l * TWO_PI) / 4 + 0.78;
+      const dirX = Math.cos(loopAngle);
+      const dirZ = Math.sin(loopAngle);
+      const perpX = -dirZ;
+      const perpZ = dirX;
+
+      this.sampleSurface(
+        collector,
+        10,
+        5,
+        {
+          material: ribbonMaterial,
+          aoBase: 1.0,
+          giftId,
+          isLid: true,
+          rotates: false,
+          aoFn: (u) => 0.85 + 0.15 * Math.sin(u * Math.PI),
+          revealFn: () => [rStart + 0.01, rEnd]
+        },
+        (u, v) => {
+          const s = (v - 0.5) * 2;
+          const archR = Math.sin(u * Math.PI) * 0.095;
+          const archY = 0.045 + Math.sin(u * Math.PI) * 0.095;
+          const bandW = s * 0.028 * (0.6 + 0.4 * Math.sin(u * Math.PI));
+          return toWorld(
+            dirX * archR + perpX * bandW,
+            topY + archY,
+            dirZ * archR + perpZ * bandW,
+            true
+          );
+        }
+      );
+    }
+
+    const tailAngles = [-0.42, 0.48];
+    for (let t = 0; t < tailAngles.length; t += 1) {
+      const ang = tailAngles[t];
+      const dx = Math.sin(ang);
+      const dz = Math.cos(ang);
+      const px = dz;
+      const pz = -dx;
+
+      this.sampleSurface(
+        collector,
+        12,
+        4,
+        {
+          material: ribbonMaterial,
+          aoBase: 0.96,
+          giftId,
+          isLid: true,
+          rotates: false,
+          aoFn: (u) => 0.72 + 0.28 * (1 - u * 0.4),
+          revealFn: () => [rStart + 0.015, rEnd]
+        },
+        (u, v) => {
+          const s = (v - 0.5) * 2;
+          const reach = 0.03 + u * (Math.min(spanX, spanZ) + 0.12);
+          const drop =
+            u < 0.45
+              ? Math.sin(u * Math.PI) * 0.02
+              : -Math.pow((u - 0.45) / 0.55, 1.45) * 0.18 +
+                Math.sin(u * Math.PI * 3.5) * 0.018;
+          const w = s * 0.028 * (1 - u * 0.22);
+          return toWorld(
+            dx * reach + px * w,
+            topY + drop,
+            dz * reach + pz * w,
+            true
+          );
+        }
+      );
     }
   }
 
@@ -1147,7 +1968,9 @@ export class AsciiTree3D {
     if (tierCap[sectorIndex] === 0) {
       tierCap[sectorIndex] = 1;
       this.snowGlyph[tierIndex][sectorIndex] =
-        SNOW_DUST_CODES[(flakeIndex + sectorIndex + tierIndex) % SNOW_DUST_CODES.length];
+        SNOW_DUST_CODES[
+          (flakeIndex + sectorIndex + tierIndex) % SNOW_DUST_CODES.length
+        ];
       return true;
     }
 
@@ -1206,7 +2029,8 @@ export class AsciiTree3D {
     const ch = Math.max(1, renderer.cellHeightDevice);
     const gridPxW = cols * cw;
     const gridPxH = rows * ch;
-    const fovScale = Math.min(gridPxW * 1.46, gridPxH * 1.18) * TREE_CONFIG.FOV_FACTOR;
+    const fovScale =
+      Math.min(gridPxW * 1.46, gridPxH * 1.18) * TREE_CONFIG.FOV_FACTOR;
     const centerPxX = gridPxW * 0.5;
     const centerPxY = gridPxH * 0.52;
     const invCw = 1 / cw;
@@ -1373,7 +2197,7 @@ export class AsciiTree3D {
         const mat = matArr[i];
         const shininessBoost =
           mat >= MATERIAL_CONFIG.GARLAND && mat <= MATERIAL_CONFIG.STAR_GOLD
-            ? 0.72
+            ? 0.74
             : 0.44;
         spec = s8 * s8 * s2 * shininessBoost;
       }
@@ -1385,7 +2209,7 @@ export class AsciiTree3D {
       if (twinkleSeed > 0 && !this.reducedMotion) {
         const pulse = Math.sin(this.elapsed * 3.4 + twinkleSeed + i * 0.03);
         if (pulse > 0.65) {
-          lum += (pulse - 0.65) * 0.7;
+          lum += (pulse - 0.65) * 0.72;
         }
       }
 
