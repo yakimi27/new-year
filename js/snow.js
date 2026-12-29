@@ -46,7 +46,9 @@ export class AsciiSnowfall {
   constructor(collisionHandler = null) {
     const capacity = SNOW_CONFIG.MAX_POOL_SIZE;
     this.capacity = capacity;
+    this.baseActiveCount = 0;
     this.activeCount = 0;
+    this.budgetScale = 1;
     this.cols = 0;
     this.rows = 0;
     this.reducedMotion = false;
@@ -76,6 +78,43 @@ export class AsciiSnowfall {
     this.reducedMotion = Boolean(enabled);
   }
 
+  getBudgetScale() {
+    return this.budgetScale;
+  }
+
+  computeScaledActiveCount(baseCount) {
+    if (baseCount <= 0) {
+      return 0;
+    }
+    const minScaled = Math.max(
+      24,
+      Math.round(SNOW_CONFIG.MIN_ACTIVE_FLAKES * this.budgetScale)
+    );
+    return clamp(
+      Math.round(baseCount * this.budgetScale),
+      minScaled,
+      this.capacity
+    );
+  }
+
+  setBudgetScale(scale) {
+    const nextScale = clamp(Number(scale) || 1, 0.35, 1);
+    if (Math.abs(nextScale - this.budgetScale) < 0.001) {
+      return false;
+    }
+    const prevActive = this.activeCount;
+    this.budgetScale = nextScale;
+    if (this.baseActiveCount > 0) {
+      const nextActive = this.computeScaledActiveCount(this.baseActiveCount);
+      this.activeCount = nextActive;
+      for (let i = prevActive; i < nextActive; i += 1) {
+        this.seedFlakeAttributes(i);
+        this.y[i] = -1.5 - Math.random() * Math.max(12, this.rows * 0.9);
+      }
+    }
+    return true;
+  }
+
   beginGradualStart() {
     this.elapsedSinceStart = 0;
     this.hasStarted = true;
@@ -103,14 +142,16 @@ export class AsciiSnowfall {
     const prevCols = this.cols;
     const prevRows = this.rows;
     const prevActive = this.activeCount;
-    const desiredActive = clamp(
+    const baseDesired = clamp(
       Math.round(cols * rows * SNOW_CONFIG.DENSITY_PER_CELL),
       SNOW_CONFIG.MIN_ACTIVE_FLAKES,
       this.capacity
     );
+    const desiredActive = this.computeScaledActiveCount(baseDesired);
 
     this.cols = cols;
     this.rows = rows;
+    this.baseActiveCount = baseDesired;
     this.activeCount = desiredActive;
 
     if (prevCols > 0 && prevRows > 0 && prevActive > 0) {

@@ -4,6 +4,7 @@ import {
   EVENTS,
   FINALE_CONFIG,
   FRAME_CONFIG,
+  GIFT_UI_CONFIG,
   HEART_CONFIG,
   INTRO_CONFIG,
   TREE_DETAIL_MODES,
@@ -27,6 +28,80 @@ function computeSmoothFade(edge0, edge1, x) {
   }
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
+}
+
+const frameMonitor = {
+  samples: new Float32Array(FRAME_CONFIG.ROLLING_WINDOW_FRAMES),
+  sumMs: 0,
+  writeIndex: 0,
+  sampleCount: 0,
+  warmupRemaining: FRAME_CONFIG.WARMUP_FRAMES,
+  overBudgetStreak: 0,
+  rollingAvgMs: 16.67,
+  snowScaledDown: false
+};
+
+function resetFrameMonitorWarmup() {
+  frameMonitor.warmupRemaining = FRAME_CONFIG.WARMUP_FRAMES;
+  frameMonitor.overBudgetStreak = 0;
+}
+
+function recordFrameDeltaMs(rawDeltaMs) {
+  if (
+    frameMonitor.snowScaledDown ||
+    rawDeltaMs <= 0 ||
+    rawDeltaMs > FRAME_CONFIG.MAX_MONITORED_DELTA_MS
+  ) {
+    return;
+  }
+  if (frameMonitor.warmupRemaining > 0) {
+    frameMonitor.warmupRemaining -= 1;
+    return;
+  }
+
+  const clampedMs = Math.min(rawDeltaMs, FRAME_CONFIG.CLAMPED_SAMPLE_DELTA_MS);
+  const cap = FRAME_CONFIG.ROLLING_WINDOW_FRAMES;
+  const idx = frameMonitor.writeIndex;
+
+  if (frameMonitor.sampleCount === cap) {
+    frameMonitor.sumMs -= frameMonitor.samples[idx];
+  } else {
+    frameMonitor.sampleCount += 1;
+  }
+
+  frameMonitor.samples[idx] = clampedMs;
+  frameMonitor.sumMs += clampedMs;
+  frameMonitor.writeIndex = (idx + 1) % cap;
+  frameMonitor.rollingAvgMs = frameMonitor.sumMs / frameMonitor.sampleCount;
+
+  if (frameMonitor.sampleCount < cap) {
+    return;
+  }
+
+  if (frameMonitor.rollingAvgMs > FRAME_CONFIG.SUSTAINED_FRAME_BUDGET_MS) {
+    frameMonitor.overBudgetStreak += 1;
+    if (
+      frameMonitor.overBudgetStreak >= FRAME_CONFIG.OVER_BUDGET_TRIGGER_FRAMES
+    ) {
+      frameMonitor.snowScaledDown = true;
+      if (appState.snowfall) {
+        appState.snowfall.setBudgetScale(FRAME_CONFIG.ADAPTIVE_SNOW_SCALE);
+      }
+    }
+  } else if (frameMonitor.overBudgetStreak > 0) {
+    frameMonitor.overBudgetStreak = Math.max(
+      0,
+      frameMonitor.overBudgetStreak - 2
+    );
+  }
+}
+
+export function isAdaptiveSnowReduced() {
+  return frameMonitor.snowScaledDown;
+}
+
+export function getRollingFrameTimeMs() {
+  return frameMonitor.rollingAvgMs;
 }
 
 const appState = {
@@ -194,7 +269,9 @@ function stepAnimationFrame(timestamp) {
 
   let dt = FRAME_CONFIG.INITIAL_DELTA_SECONDS;
   if (appState.lastFrameTime > 0) {
-    const elapsedSeconds = Math.max(0, (timestamp - appState.lastFrameTime) * 0.001);
+    const rawDeltaMs = Math.max(0, timestamp - appState.lastFrameTime);
+    recordFrameDeltaMs(rawDeltaMs);
+    const elapsedSeconds = rawDeltaMs * 0.001;
     dt = Math.min(elapsedSeconds, FRAME_CONFIG.MAX_DELTA_SECONDS);
   }
   appState.lastFrameTime = timestamp;
@@ -270,6 +347,7 @@ function startSceneLoop() {
     return;
   }
   appState.lastFrameTime = 0;
+  resetFrameMonitorWarmup();
   appState.rafId = window.requestAnimationFrame(stepAnimationFrame);
 }
 
@@ -293,6 +371,7 @@ function handleViewportResize() {
   if (!didResize) {
     return;
   }
+  resetFrameMonitorWarmup();
   if (appState.snowfall) {
     appState.snowfall.syncGridSize(renderer.cols, renderer.rows);
   }
@@ -380,10 +459,13 @@ function bindMotionAndVisibilityWatchers() {
       if (appState.heart3D) {
         appState.heart3D.setReducedMotion(reduced);
       }
+      renderSceneFrame();
     };
     syncMotionPreference();
     if (typeof motionQuery.addEventListener === "function") {
       motionQuery.addEventListener("change", syncMotionPreference);
+    } else if (typeof motionQuery.addListener === "function") {
+      motionQuery.addListener(syncMotionPreference);
     }
   }
 }
@@ -468,8 +550,17 @@ function bindSevenInteraction(canvasEl) {
     if (direct.hitId === INTRO_CONFIG.SEVEN_HIT_ID) {
       return { hit: true, offsetX };
     }
-    const padCols = 2;
-    const padRows = 2;
+    const minTargetPx = GIFT_UI_CONFIG.MIN_TOUCH_TARGET_PX;
+    const spanPxW = (b.maxCol - b.minCol + 1) * Math.max(1, renderer.cellWidthCss);
+    const spanPxH = (b.maxRow - b.minRow + 1) * Math.max(1, renderer.cellHeightCss);
+    const extraCols = Math.ceil(
+      Math.max(0, minTargetPx - spanPxW) * 0.5 / Math.max(1, renderer.cellWidthCss)
+    );
+    const extraRows = Math.ceil(
+      Math.max(0, minTargetPx - spanPxH) * 0.5 / Math.max(1, renderer.cellHeightCss)
+    );
+    const padCols = Math.max(2, extraCols);
+    const padRows = Math.max(2, extraRows);
     const inBox =
       direct.col >= b.minCol - padCols &&
       direct.col <= b.maxCol + padCols &&
@@ -726,6 +817,22 @@ function initEntryModal() {
 
   keepEntryFocusContained(modalEl);
   focusInputSafely(inputEl);
+
+  const syncEntryKeyboardScroll = () => {
+    if (!appState.isEntryOpen || document.activeElement !== inputEl) {
+      return;
+    }
+    const submitBtn = document.getElementById("entry-submit-btn");
+    if (submitBtn && typeof submitBtn.scrollIntoView === "function") {
+      submitBtn.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  };
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncEntryKeyboardScroll, {
+      passive: true
+    });
+  }
 
   inputEl.addEventListener("input", () => {
     if (errorEl && !errorEl.hidden && hasValidVisitorLetters(inputEl.value)) {

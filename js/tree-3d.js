@@ -2039,10 +2039,18 @@ export class AsciiTree3D {
     const ch = Math.max(1, renderer.cellHeightDevice);
     const gridPxW = cols * cw;
     const gridPxH = rows * ch;
+    const safeBottomPx = Math.min(
+      gridPxH * 0.18,
+      Math.max(0, renderer.safeBottomDevicePx || 0)
+    );
+    const usableGridPxH = Math.max(ch * 12, gridPxH - safeBottomPx);
+    const isShortLandscape = gridPxW > usableGridPxH * 1.35 && rows < 56;
+    const heightFovMul = isShortLandscape ? 1.04 : 1.18;
     const fovScale =
-      Math.min(gridPxW * 1.46, gridPxH * 1.18) * TREE_CONFIG.FOV_FACTOR;
+      Math.min(gridPxW * 1.46, usableGridPxH * heightFovMul) *
+      TREE_CONFIG.FOV_FACTOR;
     const centerPxX = gridPxW * 0.5;
-    const centerPxY = gridPxH * 0.52;
+    const centerPxY = usableGridPxH * (isShortLandscape ? 0.49 : 0.515);
     const invCw = 1 / cw;
     const invCh = 1 / ch;
 

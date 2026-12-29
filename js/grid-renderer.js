@@ -1,6 +1,7 @@
 import {
   ACTIVE_TREE_DETAIL_MODE,
   COLOR_INDEX,
+  DOM_IDS,
   GRID_CONFIG,
   GRID_PRESETS,
   PALETTE,
@@ -63,6 +64,14 @@ export class AsciiGridRenderer {
     this.offsetXCss = 0;
     this.offsetYCss = 0;
 
+    this.safeTopCss = 0;
+    this.safeBottomCss = 0;
+    this.safeHorizontalCss = 0;
+    this.safeTopRows = 0;
+    this.safeBottomRows = 0;
+    this.safeBottomDevicePx = 0;
+    this.safeHorizontalDevicePx = 0;
+
     this.cols = 0;
     this.rows = 0;
     this.totalCells = 0;
@@ -92,6 +101,26 @@ export class AsciiGridRenderer {
     return clamp(measured, 0.5, 0.72);
   }
 
+  readSafeAreaInsets() {
+    const hudEl =
+      typeof document !== "undefined"
+        ? document.getElementById(DOM_IDS.STAGE_HUD)
+        : null;
+    if (!hudEl || typeof window.getComputedStyle !== "function") {
+      return { top: 0, bottom: 0, horizontal: 0 };
+    }
+    const style = window.getComputedStyle(hudEl);
+    const top = Math.max(0, parseFloat(style.paddingTop) || 0);
+    const right = Math.max(0, parseFloat(style.paddingRight) || 0);
+    const bottom = Math.max(0, parseFloat(style.paddingBottom) || 0);
+    const left = Math.max(0, parseFloat(style.paddingLeft) || 0);
+    return {
+      top: Math.round(top),
+      bottom: Math.round(bottom),
+      horizontal: Math.round(Math.max(left, right))
+    };
+  }
+
   readViewportDimensions() {
     const rectWidth = this.container ? this.container.clientWidth : 0;
     const rectHeight = this.container ? this.container.clientHeight : 0;
@@ -99,7 +128,8 @@ export class AsciiGridRenderer {
     const height = Math.max(1, Math.round(rectHeight || window.innerHeight || 640));
     const rawDpr = window.devicePixelRatio || 1;
     const dpr = clamp(rawDpr, 1, GRID_CONFIG.MAX_DPR);
-    return { width, height, dpr };
+    const safe = this.readSafeAreaInsets();
+    return { width, height, dpr, safe };
   }
 
   setDetailMode(mode) {
@@ -123,29 +153,47 @@ export class AsciiGridRenderer {
   computeCellMetrics(viewportWidth, viewportHeight, dpr) {
     const preset =
       GRID_PRESETS[this.detailMode] || GRID_PRESETS[TREE_DETAIL_MODES.ULTRA];
-    const isMobile = viewportWidth < GRID_CONFIG.MOBILE_BREAKPOINT;
-    const targetCols = isMobile
-      ? clamp(
-          Math.round(viewportWidth / preset.MOBILE_COL_DIVISOR),
-          preset.MOBILE_MIN_COLS,
-          preset.MOBILE_MAX_COLS
-        )
-      : clamp(
-          Math.round(viewportWidth / preset.DESKTOP_COL_DIVISOR),
-          preset.DESKTOP_MIN_COLS,
-          preset.DESKTOP_MAX_COLS
-        );
+    const isMobilePortrait = viewportWidth < GRID_CONFIG.MOBILE_BREAKPOINT;
+    const isCompactLandscape =
+      !isMobilePortrait &&
+      viewportHeight <= GRID_CONFIG.COMPACT_LANDSCAPE_MAX_HEIGHT &&
+      viewportWidth <= GRID_CONFIG.COMPACT_LANDSCAPE_MAX_WIDTH;
 
-    const minFontCss = isMobile
+    let targetCols = 0;
+    if (isMobilePortrait) {
+      targetCols = clamp(
+        Math.round(viewportWidth / preset.MOBILE_COL_DIVISOR),
+        preset.MOBILE_MIN_COLS,
+        preset.MOBILE_MAX_COLS
+      );
+    } else if (isCompactLandscape) {
+      targetCols = clamp(
+        Math.round(viewportWidth / GRID_CONFIG.COMPACT_LANDSCAPE_COL_DIVISOR),
+        GRID_CONFIG.COMPACT_LANDSCAPE_MIN_COLS,
+        GRID_CONFIG.COMPACT_LANDSCAPE_MAX_COLS
+      );
+    } else {
+      targetCols = clamp(
+        Math.round(viewportWidth / preset.DESKTOP_COL_DIVISOR),
+        preset.DESKTOP_MIN_COLS,
+        preset.DESKTOP_MAX_COLS
+      );
+    }
+
+    const useMobileFontBounds = isMobilePortrait || isCompactLandscape;
+    const minFontCss = useMobileFontBounds
       ? preset.MOBILE_MIN_FONT_PX
       : preset.DESKTOP_MIN_FONT_PX;
-    const maxFontCss = isMobile
+    const maxFontCss = useMobileFontBounds
       ? preset.MOBILE_MAX_FONT_PX
       : preset.DESKTOP_MAX_FONT_PX;
+    const targetRows = isCompactLandscape
+      ? Math.min(preset.MIN_TARGET_ROWS, GRID_CONFIG.COMPACT_LANDSCAPE_TARGET_ROWS)
+      : preset.MIN_TARGET_ROWS;
 
     const fontByWidth = viewportWidth / (targetCols * this.unitAdvanceRatio);
     const fontByHeight =
-      viewportHeight / (preset.MIN_TARGET_ROWS * preset.LINE_HEIGHT_RATIO);
+      viewportHeight / (targetRows * preset.LINE_HEIGHT_RATIO);
     const fontSizeCss = clamp(Math.min(fontByWidth, fontByHeight), minFontCss, maxFontCss);
 
     const fontPxDevice = Math.max(8, Math.round(fontSizeCss * dpr));
@@ -165,11 +213,14 @@ export class AsciiGridRenderer {
   }
 
   resize() {
-    const { width, height, dpr } = this.readViewportDimensions();
+    const { width, height, dpr, safe } = this.readViewportDimensions();
     if (
       width === this.viewportWidth &&
       height === this.viewportHeight &&
       dpr === this.dpr &&
+      safe.top === this.safeTopCss &&
+      safe.bottom === this.safeBottomCss &&
+      safe.horizontal === this.safeHorizontalCss &&
       this.totalCells > 0
     ) {
       return false;
@@ -214,6 +265,18 @@ export class AsciiGridRenderer {
     this.cellHeightCss = metrics.cellHeightDevice / dpr;
     this.offsetXCss = this.offsetXDevice / dpr;
     this.offsetYCss = this.offsetYDevice / dpr;
+
+    this.safeTopCss = safe.top;
+    this.safeBottomCss = safe.bottom;
+    this.safeHorizontalCss = safe.horizontal;
+    this.safeTopRows =
+      safe.top > 0 ? Math.ceil(safe.top / Math.max(1, this.cellHeightCss)) : 0;
+    this.safeBottomRows =
+      safe.bottom > 0
+        ? Math.ceil(safe.bottom / Math.max(1, this.cellHeightCss))
+        : 0;
+    this.safeBottomDevicePx = Math.round(safe.bottom * dpr);
+    this.safeHorizontalDevicePx = Math.round(safe.horizontal * dpr);
 
     if (totalCells !== this.allocatedCapacity) {
       this.charBuffer = new Uint16Array(totalCells);
@@ -437,23 +500,39 @@ export class AsciiGridRenderer {
   renderQueuedBannerLines() {
     const ctx = this.ctx;
     const centerX = Math.round(this.canvasWidth * 0.5);
+    const cw = this.cellWidthDevice;
     const ch = this.cellHeightDevice;
     const oy = this.offsetYDevice;
+    const maxLineWidth = Math.max(
+      64,
+      this.canvasWidth - this.safeHorizontalDevicePx * 2 - cw * 2.5
+    );
 
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    let activeScale = -1;
+    let activeFontPx = -1;
     let activeColor = -1;
     let activeAlpha = -1;
 
     for (let i = 0; i < this.bannerCount; i += 1) {
       const line = this.bannerPool[i];
-      if (line.scale !== activeScale) {
-        activeScale = line.scale;
-        const px = Math.max(8, Math.round(this.fontPxDevice * activeScale));
-        ctx.font = `700 ${px}px ${GRID_CONFIG.FONT_STACK}`;
+      let targetPx = Math.max(8, Math.round(this.fontPxDevice * line.scale));
+      if (targetPx !== activeFontPx) {
+        activeFontPx = targetPx;
+        ctx.font = `700 ${activeFontPx}px ${GRID_CONFIG.FONT_STACK}`;
+      }
+      const measuredWidth = ctx.measureText(line.text).width;
+      if (measuredWidth > maxLineWidth && measuredWidth > 0) {
+        targetPx = Math.max(
+          8,
+          Math.floor(targetPx * (maxLineWidth / measuredWidth))
+        );
+        if (targetPx !== activeFontPx) {
+          activeFontPx = targetPx;
+          ctx.font = `700 ${activeFontPx}px ${GRID_CONFIG.FONT_STACK}`;
+        }
       }
       if (line.colorIndex !== activeColor) {
         activeColor = line.colorIndex;
@@ -464,7 +543,7 @@ export class AsciiGridRenderer {
         ctx.globalAlpha = activeAlpha;
       }
       const centerY = oy + line.row * ch + Math.round(ch * 0.52);
-      ctx.fillText(line.text, centerX, centerY);
+      ctx.fillText(line.text, centerX, centerY, maxLineWidth);
     }
 
     ctx.restore();

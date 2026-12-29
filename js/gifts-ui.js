@@ -1142,7 +1142,8 @@ export class GiftsUiController {
       renderer.fontPxDevice / Math.max(1, renderer.dpr)
     );
     const scale = clamp(12.8 / fontCss, 1.0, 1.72);
-    const row = renderer.rows - 2.2;
+    const safeBottomRows = Math.min(6, renderer.safeBottomRows || 0);
+    const row = Math.max(4, renderer.rows - 2.2 - safeBottomRows);
 
     renderer.queueCenteredBannerLine(
       promptText,
