@@ -537,12 +537,12 @@
   inset: 0;
   z-index: 28;
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  align-items: flex-end;
+  justify-content: center;
   padding:
-    max(1.25rem, env(safe-area-inset-top))
-    max(2.5rem, env(safe-area-inset-right))
-    max(1.25rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-top))
+    max(1.25rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom))
     max(1.25rem, env(safe-area-inset-left));
   pointer-events: none;
   opacity: 1;
@@ -556,14 +556,14 @@
 .santa-parallax-rig {
   position: relative;
   width: 100%;
-  max-width: 44ch;
+  max-width: 58ch;
   transform-style: preserve-3d;
   pointer-events: none;
 }
 
 .santa-bubble-card {
   position: relative;
-  max-width: 44ch;
+  max-width: 58ch;
   pointer-events: auto;
   background-color: #000000;
 }
@@ -580,16 +580,16 @@
   color: var(--fg-frame);
   font-family: var(--font-mono);
   font-size: 0.85rem;
-  line-height: 1.1;
+  line-height: 1.05;
   pointer-events: none;
   user-select: none;
   white-space: pre;
 }
 
 .santa-tail-desktop {
-  left: -3.2ch;
-  top: 46%;
-  transform: translateY(-50%);
+  left: 50%;
+  top: -2.85em;
+  transform: translateX(-50%);
 }
 
 .santa-tail-mobile {
@@ -597,22 +597,22 @@
 }
 
 .santa-bubble-inner {
-  padding: 0.9rem 1.1rem;
+  padding: 0.78rem 1.2rem;
 }
 
 .santa-speaker-tag {
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.42rem;
   font-size: 0.76rem;
 }
 
 .santa-speech-text {
-  min-height: 4.9em;
+  min-height: 3.3em;
   color: var(--fg-primary);
   font-size: 0.98rem;
-  line-height: 1.62;
+  line-height: 1.56;
   letter-spacing: 0.015em;
-  text-align: left;
-  margin-bottom: 0.8rem;
+  text-align: center;
+  margin-bottom: 0.65rem;
 }
 
 .santa-actions {

@@ -5,14 +5,27 @@ import {
   getMaterialColorIndex
 } from "./config.js";
 
-const TWO_PI = Math.PI * 2;
-const RAMP_STRING = TREE_CONFIG.ASCII_RAMP;
+const RAMP_STRING =
+  " .'`^\",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
 const RAMP_CODES = Uint16Array.from(RAMP_STRING, (ch) => ch.charCodeAt(0));
-const RAMP_MAX_INDEX = RAMP_CODES.length - 1;
+const RAMP_MAX = RAMP_CODES.length - 1;
 
-const PART_STATIC = 0;
-const PART_LOWER_JAW = 1;
-const PART_MOUTH_CAVITY = 2;
+const FUR_CHARS = Uint16Array.from(
+  " .,:;~*^/\\|()sxwm#%@$",
+  (ch) => ch.charCodeAt(0)
+);
+const BEARD_CHARS = Uint16Array.from(
+  " .,:;'|\\()/{}[]~sxznuvMW&%B@#",
+  (ch) => ch.charCodeAt(0)
+);
+const SKIN_CHARS = Uint16Array.from(
+  " .',:;!i><~+_-?oO0Q#%@",
+  (ch) => ch.charCodeAt(0)
+);
+const HAT_CHARS = Uint16Array.from(
+  " .,:;~=+*#%WM&8B@$",
+  (ch) => ch.charCodeAt(0)
+);
 
 function clamp(value, min, max) {
   if (value < min) {
@@ -32,87 +45,16 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-function deterministicUnit(index, salt) {
-  let n = (index * 747796405 + salt * 2891336453 + 277803737) | 0;
-  n = ((n >>> 16) ^ n) * 73244475;
-  n = (n >>> 16) ^ n;
-  return (n >>> 0) / 4294967295;
+function hashCell(col, row, salt) {
+  let n = (col * 374761393 + row * 668265263 + salt * 1442695041) | 0;
+  n = ((n ^ (n >>> 13)) * 1274126177) | 0;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 }
 
-function normalizeVec(x, y, z) {
-  const len = Math.hypot(x, y, z);
-  if (len <= 1e-6) {
-    return [0, 0, 1];
-  }
-  return [x / len, y / len, z / len];
-}
-
-function createCollector() {
-  return {
-    x: [],
-    y: [],
-    z: [],
-    nx: [],
-    ny: [],
-    nz: [],
-    ao: [],
-    mat: [],
-    part: [],
-    isFur: []
-  };
-}
-
-function pushPoint(collector, x, y, z, nx, ny, nz, ao, mat, part = PART_STATIC, isFur = 0) {
-  const norm = normalizeVec(nx, ny, nz);
-  collector.x.push(x);
-  collector.y.push(y);
-  collector.z.push(z);
-  collector.nx.push(norm[0]);
-  collector.ny.push(norm[1]);
-  collector.nz.push(norm[2]);
-  collector.ao.push(clamp(ao, 0.25, 1.0));
-  collector.mat.push(mat);
-  collector.part.push(part);
-  collector.isFur.push(isFur);
-}
-
-function sampleSurface(collector, uSteps, vSteps, evalFn, matFn, aoFn, partFn = null, furFn = null) {
-  const eps = 0.004;
-  for (let iu = 0; iu <= uSteps; iu += 1) {
-    const u = iu / uSteps;
-    for (let iv = 0; iv <= vSteps; iv += 1) {
-      const v = iv / vSteps;
-      const p = evalFn(u, v);
-      if (!p) {
-        continue;
-      }
-      const pu = evalFn(Math.min(1, u + eps), v) || evalFn(Math.max(0, u - eps), v) || p;
-      const pv = evalFn(u, Math.min(1, v + eps)) || evalFn(u, Math.max(0, v - eps)) || p;
-      const dux = pu[0] - p[0];
-      const duy = pu[1] - p[1];
-      const duz = pu[2] - p[2];
-      const dvx = pv[0] - p[0];
-      const dvy = pv[1] - p[1];
-      const dvz = pv[2] - p[2];
-      let nx = duy * dvz - duz * dvy;
-      let ny = duz * dvx - dux * dvz;
-      let nz = dux * dvy - duy * dvx;
-      if (Math.hypot(nx, ny, nz) < 1e-6) {
-        nx = p[0];
-        ny = p[1] - 0.1;
-        nz = p[2] + 0.2;
-      } else if (nx * p[0] + ny * (p[1] - 0.1) + nz * p[2] < 0) {
-        nx = -nx;
-        ny = -ny;
-        nz = -nz;
-      }
-      const mat = typeof matFn === "function" ? matFn(u, v, p) : matFn;
-      const ao = typeof aoFn === "function" ? aoFn(u, v, p) : aoFn;
-      const part = partFn ? partFn(u, v, p) : PART_STATIC;
-      const isFur = furFn ? furFn(u, v, p) : 0;
-      pushPoint(collector, p[0], p[1], p[2], nx, ny, nz, ao, mat, part, isFur);
-    }
-  }
+function pickChar(table, lum) {
+  const max = table.length - 1;
+  const idx = clamp(Math.round(lum * max), 0, max);
+  return table[idx];
 }
 
 export class SantaHead3D {
@@ -125,25 +67,16 @@ export class SantaHead3D {
     this.targetPointerY = 0;
     this.hasPointer = false;
 
-    this.yaw = 0;
-    this.pitch = 0;
     this.pupilX = 0;
     this.pupilY = 0;
 
     this.targetMouthOpen = 0;
     this.mouthOpen = 0;
 
-    this.pointCount = 0;
-    this.px = null;
-    this.py = null;
-    this.pz = null;
-    this.pnx = null;
-    this.pny = null;
-    this.pnz = null;
-    this.pao = null;
-    this.pMat = null;
-    this.pPart = null;
-    this.pFur = null;
+    this.blinkTimer = 2.1;
+    this.blinkPhase = -1;
+    this.blinkAmount = 0;
+    this.doubleBlinkQueued = false;
 
     this.mouthScreenPos = {
       col: 0,
@@ -152,257 +85,6 @@ export class SantaHead3D {
       yPx: 0,
       visible: false
     };
-
-    this.buildHeadMesh();
-  }
-
-  buildHeadMesh() {
-    const collector = createCollector();
-
-    sampleSurface(
-      collector,
-      54,
-      36,
-      (u, v) => {
-        const theta = (u - 0.5) * Math.PI * 1.48;
-        const phi = (v - 0.5) * Math.PI * 0.94;
-        const cp = Math.cos(phi);
-        const rx = 0.78;
-        const ry = 0.92;
-        const rz = 0.76;
-        const x = Math.sin(theta) * cp * rx;
-        const y = Math.sin(phi) * ry;
-        const z = Math.cos(theta) * cp * rz;
-        return [x, y, z];
-      },
-      (u, v, p) => {
-        const ax = Math.abs(p[0]);
-        const cheekDistLeft = Math.hypot((p[0] + 0.34) / 0.22, (p[1] + 0.04) / 0.16);
-        const cheekDistRight = Math.hypot((p[0] - 0.34) / 0.22, (p[1] + 0.04) / 0.16);
-        if (
-          p[2] > 0.3 &&
-          (cheekDistLeft < 1.0 || cheekDistRight < 1.0)
-        ) {
-          return MATERIAL_CONFIG.SANTA_CHEEK;
-        }
-        if (p[2] > 0.5 && ax < 0.16 && p[1] > -0.31 && p[1] < -0.17) {
-          return MATERIAL_CONFIG.SANTA_CHEEK;
-        }
-        return MATERIAL_CONFIG.SANTA_SKIN;
-      },
-      (u, v, p) => {
-        const frontBoost = p[2] > 0 ? 0.16 * p[2] : 0;
-        const eyeLeftDist = Math.hypot((p[0] + 0.26) / 0.14, (p[1] - 0.19) / 0.09);
-        const eyeRightDist = Math.hypot((p[0] - 0.26) / 0.14, (p[1] - 0.19) / 0.09);
-        const socketAO = Math.min(eyeLeftDist, eyeRightDist) < 1.0 ? 0.52 : 1.0;
-        const brimAO = p[1] > 0.34 ? 0.72 : 1.0;
-        return (0.76 + frontBoost) * socketAO * brimAO;
-      },
-      (u, v, p) => {
-        if (p[2] > 0.38 && Math.abs(p[0]) < 0.2 && p[1] <= -0.25 && p[1] >= -0.45) {
-          return PART_LOWER_JAW;
-        }
-        return PART_STATIC;
-      }
-    );
-
-    sampleSurface(
-      collector,
-      20,
-      14,
-      (u, v) => {
-        const theta = (u - 0.5) * Math.PI * 1.1;
-        const phi = (v - 0.5) * Math.PI * 0.9;
-        const x = Math.sin(theta) * Math.cos(phi) * 0.15;
-        const y = 0.02 + Math.sin(phi) * 0.125;
-        const z = 0.72 + Math.cos(theta) * Math.cos(phi) * 0.17;
-        return [x, y, z];
-      },
-      MATERIAL_CONFIG.SANTA_CHEEK,
-      (u, v, p) => 0.86 + 0.14 * clamp(p[2] - 0.7, 0, 1)
-    );
-
-    for (let side = -1; side <= 1; side += 2) {
-      sampleSurface(
-        collector,
-        18,
-        10,
-        (u, v) => {
-          const t = (u - 0.5) * 2;
-          const s = (v - 0.5) * 2;
-          const x = side * (0.27 + t * 0.17);
-          const arch = (1 - t * t) * 0.07 - side * t * 0.02;
-          const y = 0.32 + arch + s * 0.048;
-          const z = 0.66 + (1 - Math.abs(t) * 0.5) * 0.12 + (1 - s * s) * 0.04;
-          return [x, y, z];
-        },
-        MATERIAL_CONFIG.SANTA_BEARD,
-        0.96,
-        () => PART_STATIC,
-        () => 1
-      );
-    }
-
-    sampleSurface(
-      collector,
-      58,
-      14,
-      (u, v) => {
-        const angle = u * TWO_PI;
-        const tube = v * TWO_PI;
-        const ringRx = 0.83;
-        const ringRz = 0.8;
-        const tubeR = 0.165 + Math.sin(angle * 7.0) * 0.015;
-        const rx = ringRx + Math.cos(tube) * tubeR;
-        const rz = ringRz + Math.cos(tube) * tubeR;
-        const x = Math.sin(angle) * rx;
-        const y = 0.48 + Math.sin(tube) * (tubeR * 0.88) - Math.cos(angle) * 0.05;
-        const z = Math.cos(angle) * rz;
-        return [x, y, z];
-      },
-      MATERIAL_CONFIG.SANTA_BEARD,
-      (u, v, p) => 0.84 + 0.16 * clamp(p[1] - 0.36, 0, 1),
-      () => PART_STATIC,
-      () => 1
-    );
-
-    sampleSurface(
-      collector,
-      54,
-      34,
-      (u, v) => {
-        const h = v;
-        const angle = u * TWO_PI;
-        const taper = Math.pow(1 - h, 0.82);
-        const rx = 0.78 * taper + 0.03;
-        const rz = 0.74 * taper + 0.03;
-        const swayX = Math.pow(h, 1.55) * 0.76;
-        const dropY = h > 0.45 ? -Math.pow((h - 0.45) / 0.55, 1.65) * 0.64 : 0;
-        const centerX = swayX;
-        const centerY = 0.54 + h * 1.18 + dropY;
-        const centerZ = -Math.pow(h, 1.35) * 0.24;
-        const fold = 1 + Math.sin(h * 11.0 + angle * 2.0) * 0.035;
-        const x = centerX + Math.sin(angle) * rx * fold;
-        const y = centerY;
-        const z = centerZ + Math.cos(angle) * rz * fold;
-        return [x, y, z];
-      },
-      MATERIAL_CONFIG.SANTA_HAT,
-      (u, v, p) => 0.72 + 0.28 * clamp(0.6 + p[1] * 0.28 + p[2] * 0.15, 0, 1)
-    );
-
-    sampleSurface(
-      collector,
-      20,
-      16,
-      (u, v) => {
-        const theta = u * TWO_PI;
-        const phi = (v - 0.5) * Math.PI;
-        const r = 0.165 + Math.sin(theta * 5.0 + phi * 4.0) * 0.012;
-        const x = 0.76 + Math.cos(theta) * Math.cos(phi) * r;
-        const y = 1.07 + Math.sin(phi) * r;
-        const z = -0.24 + Math.sin(theta) * Math.cos(phi) * r;
-        return [x, y, z];
-      },
-      MATERIAL_CONFIG.SANTA_BEARD,
-      0.98,
-      () => PART_STATIC,
-      () => 1
-    );
-
-    for (let side = -1; side <= 1; side += 2) {
-      sampleSurface(
-        collector,
-        24,
-        14,
-        (u, v) => {
-          const t = u;
-          const s = (v - 0.5) * 2;
-          const x = side * (0.04 + t * 0.52);
-          const arch = Math.sin(t * Math.PI) * 0.08 - t * 0.11;
-          const thickness = (0.115 * (1 - t * 0.42)) * s;
-          const y = -0.14 + arch + thickness;
-          const z = 0.73 + Math.sin(t * Math.PI * 0.85) * 0.11 + (1 - s * s) * 0.06 - t * 0.14;
-          return [x, y, z];
-        },
-        MATERIAL_CONFIG.SANTA_BEARD,
-        (u, v, p) => 0.84 + 0.16 * clamp(p[1] + 0.35, 0, 1),
-        () => PART_STATIC,
-        () => 1
-      );
-    }
-
-    sampleSurface(
-      collector,
-      20,
-      10,
-      (u, v) => {
-        const t = (u - 0.5) * 2;
-        const s = (v - 0.5) * 2;
-        const x = t * 0.18;
-        const y = -0.26 + s * 0.065;
-        const z = 0.64 - t * t * 0.05;
-        return [x, y, z];
-      },
-      MATERIAL_CONFIG.SANTA_MOUTH,
-      0.55,
-      () => PART_MOUTH_CAVITY
-    );
-
-    sampleSurface(
-      collector,
-      58,
-      36,
-      (u, v) => {
-        const sideT = (u - 0.5) * 2;
-        const dropT = v;
-        const theta = sideT * Math.PI * 0.56;
-        const widthScale = Math.pow(1 - dropT, 0.46) * (0.94 + Math.sin(dropT * Math.PI) * 0.08);
-        const rx = 0.86 * widthScale;
-        const rz = 0.72 * widthScale;
-        const yTop = -0.16 + Math.abs(sideT) * 0.38;
-        const yBottom = -1.52 + Math.pow(Math.abs(sideT), 1.45) * 0.62;
-        const y = yTop + (yBottom - yTop) * dropT;
-        const wave = Math.sin(sideT * 11.0 + dropT * 5.0) * 0.032 + Math.cos(dropT * 9.0) * 0.018;
-        const x = Math.sin(theta) * (rx + wave);
-        const z = Math.cos(theta) * (rz + wave) + Math.sin(dropT * Math.PI) * 0.12 - 0.05;
-        if (
-          Math.abs(x) < 0.24 &&
-          y > -0.34 &&
-          y < -0.13 &&
-          z > 0.5
-        ) {
-          return null;
-        }
-        return [x, y, z];
-      },
-      MATERIAL_CONFIG.SANTA_BEARD,
-      (u, v, p) => {
-        const centerBright = 0.78 + 0.22 * (1 - Math.abs(u - 0.5) * 1.4);
-        const topShadow = p[1] > -0.35 && Math.abs(p[0]) < 0.28 ? 0.76 : 1.0;
-        return centerBright * topShadow;
-      },
-      (u, v, p) => {
-        if (Math.abs(p[0]) < 0.34 && p[1] <= -0.3 && p[1] >= -0.95) {
-          return PART_LOWER_JAW;
-        }
-        return PART_STATIC;
-      },
-      () => 1
-    );
-
-    const count = collector.x.length;
-    this.pointCount = count;
-    this.px = new Float32Array(collector.x);
-    this.py = new Float32Array(collector.y);
-    this.pz = new Float32Array(collector.z);
-    this.pnx = new Float32Array(collector.nx);
-    this.pny = new Float32Array(collector.ny);
-    this.pnz = new Float32Array(collector.nz);
-    this.pao = new Float32Array(collector.ao);
-    this.pMat = new Uint8Array(collector.mat);
-    this.pPart = new Uint8Array(collector.part);
-    this.pFur = new Uint8Array(collector.isFur);
   }
 
   setReducedMotion(enabled) {
@@ -431,6 +113,46 @@ export class SantaHead3D {
     return this.mouthScreenPos;
   }
 
+  updateBlink(dt) {
+    const closeDur = 0.085;
+    const holdDur = 0.055;
+    const openDur = 0.115;
+    const totalDur = closeDur + holdDur + openDur;
+
+    if (this.blinkPhase >= 0) {
+      this.blinkPhase += dt;
+      if (this.blinkPhase < closeDur) {
+        this.blinkAmount = smoothstep(0, closeDur, this.blinkPhase);
+      } else if (this.blinkPhase < closeDur + holdDur) {
+        this.blinkAmount = 1;
+      } else if (this.blinkPhase < totalDur) {
+        this.blinkAmount =
+          1 - smoothstep(closeDur + holdDur, totalDur, this.blinkPhase);
+      } else {
+        this.blinkPhase = -1;
+        this.blinkAmount = 0;
+        if (this.doubleBlinkQueued) {
+          this.doubleBlinkQueued = false;
+          this.blinkTimer = 0.14;
+        } else {
+          const base = this.reducedMotion ? 4.8 : 2.5;
+          const jitter = Math.abs(Math.sin(this.elapsed * 3.71)) * 2.4;
+          this.blinkTimer = base + jitter;
+          if (!this.reducedMotion && Math.sin(this.elapsed * 11.3) > 0.72) {
+            this.doubleBlinkQueued = true;
+          }
+        }
+      }
+      return;
+    }
+
+    this.blinkTimer -= dt;
+    if (this.blinkTimer <= 0) {
+      this.blinkPhase = 0;
+      this.blinkAmount = 0;
+    }
+  }
+
   update(dt) {
     if (dt <= 0) {
       return;
@@ -441,79 +163,33 @@ export class SantaHead3D {
     let goalY = this.targetPointerY;
 
     if (!this.hasPointer) {
-      const idleScale = this.reducedMotion ? 0.12 : 0.34;
+      const idleScale = this.reducedMotion ? 0.16 : 0.45;
       goalX = Math.sin(this.elapsed * FINALE_CONFIG.IDLE_GAZE_SPEED) * idleScale;
-      goalY = Math.cos(this.elapsed * FINALE_CONFIG.IDLE_GAZE_SPEED * 0.72) * idleScale * 0.6;
+      goalY =
+        Math.cos(this.elapsed * FINALE_CONFIG.IDLE_GAZE_SPEED * 0.73) *
+        idleScale *
+        0.55;
     }
 
-    const dampScale = this.reducedMotion ? 0.55 : 1.0;
-    const headAlpha = 1 - Math.exp(-FINALE_CONFIG.HEAD_DAMP_RATE * dampScale * dt);
-    const pupilAlpha = 1 - Math.exp(-FINALE_CONFIG.PUPIL_DAMP_RATE * dampScale * dt);
+    const pupilRate = this.reducedMotion ? 6.0 : 12.0;
+    const pupilAlpha = 1 - Math.exp(-pupilRate * dt);
+    this.pupilX += (goalX - this.pupilX) * pupilAlpha;
+    this.pupilY += (goalY - this.pupilY) * pupilAlpha;
+
     const mouthAlpha = 1 - Math.exp(-FINALE_CONFIG.MOUTH_SMOOTH_RATE * dt);
-
-    const maxYaw = this.reducedMotion
-      ? FINALE_CONFIG.MAX_YAW_RAD * 0.45
-      : FINALE_CONFIG.MAX_YAW_RAD;
-    const maxPitch = this.reducedMotion
-      ? FINALE_CONFIG.MAX_PITCH_RAD * 0.45
-      : FINALE_CONFIG.MAX_PITCH_RAD;
-
-    const targetYaw = goalX * maxYaw;
-    const targetPitch = -goalY * maxPitch;
-
-    this.yaw += (targetYaw - this.yaw) * headAlpha;
-    this.pitch += (targetPitch - this.pitch) * headAlpha;
-
-    const targetPupilX = goalX * FINALE_CONFIG.PUPIL_MAX_OFFSET_X;
-    const targetPupilY = -goalY * FINALE_CONFIG.PUPIL_MAX_OFFSET_Y;
-    this.pupilX += (targetPupilX - this.pupilX) * pupilAlpha;
-    this.pupilY += (targetPupilY - this.pupilY) * pupilAlpha;
-
     this.mouthOpen += (this.targetMouthOpen - this.mouthOpen) * mouthAlpha;
     if (this.mouthOpen < 0.005) {
       this.mouthOpen = 0;
     }
-  }
 
-  projectPoint(
-    px,
-    py,
-    pz,
-    cosY,
-    sinY,
-    cosX,
-    sinX,
-    camDist,
-    fovScale,
-    centerPxX,
-    centerPxY,
-    invCw,
-    invCh
-  ) {
-    const x1 = px * cosY + pz * sinY;
-    const z1 = -px * sinY + pz * cosY;
-    const y2 = py * cosX - z1 * sinX;
-    const z2 = py * sinX + z1 * cosX;
-    const depth = camDist - z2;
-    if (depth <= 0.6) {
-      return null;
-    }
-    const proj = fovScale / depth;
-    const screenX = centerPxX + x1 * proj;
-    const screenY = centerPxY - y2 * proj;
-    return {
-      col: (screenX * invCw) | 0,
-      row: (screenY * invCh) | 0,
-      xPx: screenX,
-      yPx: screenY,
-      z: z2
-    };
+    this.updateBlink(dt);
   }
 
   render(renderer) {
     if (!renderer) {
       return;
     }
+
     const emerge = smoothstep(
       FINALE_CONFIG.HEAD_EMERGE_START,
       FINALE_CONFIG.HEAD_EMERGE_END,
@@ -530,293 +206,358 @@ export class SantaHead3D {
     const ch = Math.max(1, renderer.cellHeightDevice);
     const gridPxW = cols * cw;
     const gridPxH = rows * ch;
-    const isNarrow = renderer.viewportWidth < 720;
+    const aspect = cw / ch;
 
-    const fovScale =
-      Math.min(gridPxW * (isNarrow ? 1.45 : 1.15), gridPxH * (isNarrow ? 1.12 : 1.18)) *
-      0.92;
-    const centerShiftX = isNarrow ? 0 : -gridPxW * 0.14;
-    const centerShiftY = isNarrow ? -gridPxH * 0.11 : 0.02 * gridPxH;
-    const centerPxX = gridPxW * 0.5 + centerShiftX;
-    const centerPxY = gridPxH * 0.5 + centerShiftY;
-    const invCw = 1 / cw;
-    const invCh = 1 / ch;
+    const zoomBase = Math.min(gridPxW * 0.48, gridPxH * 0.62);
+    const scalePx = zoomBase * (0.9 + emerge * 0.12);
+    const centerPxX = gridPxW * 0.5;
+    const centerPxY = gridPxH * 0.46;
 
-    const camDist = 4.65 - emerge * 0.72;
-    const cosY = Math.cos(this.yaw);
-    const sinY = Math.sin(this.yaw);
-    const cosX = Math.cos(this.pitch);
-    const sinX = Math.sin(this.pitch);
+    const zSanta = FINALE_CONFIG.Z_SANTA_BASE + 8;
+    const open = this.mouthOpen;
+    const blink = this.blinkAmount;
+    const gazeX = this.pupilX;
+    const gazeY = this.pupilY;
+    const breath = this.reducedMotion ? 0 : Math.sin(this.elapsed * 1.45) * 0.006;
 
-    const keyLx = 0.42;
-    const keyLy = 0.56;
-    const keyLz = -0.71;
-    const fillLx = -0.58;
-    const fillLy = -0.18;
-    const fillLz = -0.79;
-    const hz = -keyLz + 1;
-    const invHLen = 1 / Math.hypot(keyLx, keyLy, hz);
-    const halfLx = keyLx * invHLen;
-    const halfLy = keyLy * invHLen;
-    const halfLz = hz * invHLen;
+    const eyeCenterY = -0.22;
+    const eyeSpacingX = 0.29;
+    const browLift = open * 0.032 - blink * 0.014;
+    const noseTipY = 0.035;
+    const mouthCenterY = 0.28 + open * 0.03;
 
-    const zBase = FINALE_CONFIG.Z_SANTA_BASE;
-    const depthScale = 14.0;
-    const mouthShift = this.mouthOpen * 0.125;
+    const dpr = Math.max(1, renderer.dpr);
+    this.mouthScreenPos.col = cols >> 1;
+    this.mouthScreenPos.row = clamp(
+      Math.round((centerPxY + mouthCenterY * scalePx) / ch),
+      0,
+      rows - 1
+    );
+    this.mouthScreenPos.xPx = centerPxX / dpr;
+    this.mouthScreenPos.yPx = (centerPxY + mouthCenterY * scalePx) / dpr;
+    this.mouthScreenPos.visible = true;
 
-    const pxArr = this.px;
-    const pyArr = this.py;
-    const pzArr = this.pz;
-    const pnxArr = this.pnx;
-    const pnyArr = this.pny;
-    const pnzArr = this.pnz;
-    const paoArr = this.pao;
-    const matArr = this.pMat;
-    const partArr = this.pPart;
-    const furArr = this.pFur;
-    const count = this.pointCount;
+    const invScalePx = 1 / Math.max(1, scalePx);
 
-    for (let i = 0; i < count; i += 1) {
-      if (emerge < 0.995 && deterministicUnit(i, 709) > emerge) {
-        continue;
-      }
+    for (let row = 0; row < rows; row += 1) {
+      const yPx = (row + 0.5) * ch;
+      const v = (yPx - centerPxY) * invScalePx - breath;
+      const rowOffset = row * cols;
 
-      const part = partArr[i];
-      let py = pyArr[i];
-      if (part === PART_LOWER_JAW) {
-        const jawWeight = clamp((-0.18 - py) / 0.25, 0.2, 1.0);
-        py -= mouthShift * jawWeight;
-      } else if (part === PART_MOUTH_CAVITY) {
-        if (this.mouthOpen < 0.08) {
+      const edgeFadeV = smoothstep(1.28, 0.72, Math.abs(v));
+
+      for (let col = 0; col < cols; col += 1) {
+        const xPx = (col + 0.5) * cw;
+        const u = (xPx - centerPxX) * invScalePx;
+        const au = Math.abs(u);
+
+        const edgeFadeU = smoothstep(1.42, 0.92, au);
+        const vignette = clamp(edgeFadeU * edgeFadeV, 0, 1);
+
+        let mat = -1;
+        let lum = 0;
+        let chCode = 32;
+        let overrideChar = 0;
+
+        const hatCurveV = -0.49 - au * au * 0.065;
+        const furTopV = hatCurveV - 0.175 - Math.sin(u * 13.0) * 0.022 - Math.cos(u * 23.0) * 0.011;
+        const furBotV = hatCurveV + 0.048 + Math.sin(u * 15.0 + 0.7) * 0.019 + Math.cos(u * 27.0) * 0.01;
+
+        if (v < furTopV && au < 1.18 + Math.max(0, -v - 0.5) * 0.25) {
+          const drape =
+            0.5 +
+            0.5 * Math.sin(u * 9.5 + v * 6.0 + Math.sin(u * 4.0) * 1.1);
+          const archHighlight = 1 - clamp(Math.hypot(u - 0.12, v + 0.85) * 0.65, 0, 0.78);
+          const rimShadow = smoothstep(1.18, 0.62, au);
+          mat = MATERIAL_CONFIG.SANTA_HAT;
+          lum = (0.26 + archHighlight * 0.44 + drape * 0.22) * rimShadow;
+          chCode = pickChar(HAT_CHARS, lum);
+        }
+
+        if (v >= furTopV && v <= furBotV && au < 1.06) {
+          const midV = (furTopV + furBotV) * 0.5;
+          const halfH = Math.max(0.01, (furBotV - furTopV) * 0.5);
+          const puff = 1 - Math.abs((v - midV) / halfH);
+          const curl =
+            0.5 +
+            0.5 *
+              Math.sin(
+                u * 34.0 + Math.sin(v * 26.0) * 1.6
+              );
+          const tuft = hashCell(col, row, 17);
+          const sideFade = smoothstep(1.06, 0.72, au);
+          mat = MATERIAL_CONFIG.SANTA_BEARD;
+          lum =
+            (0.46 + puff * 0.34 + curl * 0.16 + tuft * 0.09) *
+            (0.72 + sideFade * 0.28);
+          chCode = pickChar(FUR_CHARS, lum);
+        }
+
+        const faceW = 0.76 - Math.max(0, v - 0.05) * 0.24;
+        const faceDist = Math.hypot(u / Math.max(0.25, faceW), (v + 0.04) / 0.56);
+        const insideFace = v > furBotV - 0.02 && v < 0.48 && faceDist < 1.0;
+
+        if (insideFace) {
+          const sphereZ = Math.sqrt(Math.max(0, 1 - faceDist * faceDist));
+          const brimAO = smoothstep(furBotV - 0.01, furBotV + 0.13, v);
+          const templeLight = 0.65 + 0.35 * (1 - au);
+          const grain = (hashCell(col, row, 41) - 0.5) * 0.06;
+
+          const cheekDistL = Math.hypot((u + 0.39) / 0.23, (v - 0.04) / 0.16);
+          const cheekDistR = Math.hypot((u - 0.39) / 0.23, (v - 0.04) / 0.16);
+          const cheekGlow =
+            Math.max(
+              0,
+              1 - Math.min(cheekDistL, cheekDistR)
+            );
+
+          if (cheekGlow > 0.22) {
+            mat = MATERIAL_CONFIG.SANTA_CHEEK;
+            lum =
+              (0.42 + sphereZ * 0.36 + cheekGlow * 0.18 + grain) *
+              (0.45 + 0.55 * brimAO);
+          } else {
+            mat = MATERIAL_CONFIG.SANTA_SKIN;
+            lum =
+              (0.32 + sphereZ * 0.48 + grain) *
+              templeLight *
+              (0.42 + 0.58 * brimAO);
+          }
+
+          if (au > 0.58 && v < 0.16 && v > -0.18) {
+            lum *= 0.84;
+          }
+
+          chCode = pickChar(SKIN_CHARS, lum);
+        }
+
+        const beardTop =
+          0.02 +
+          smoothstep(0.55, 0.26, au) * 0.16 +
+          smoothstep(0.95, 0.52, au) * -0.18;
+        const beardWidth =
+          0.95 +
+          Math.sin(Math.max(0, v - 0.1) * 2.8) * 0.08 -
+          Math.max(0, v - 0.58) * 0.42;
+        const beardEnd = 1.24 - au * au * 0.34;
+        const inBeard =
+          v >= beardTop &&
+          v <= beardEnd &&
+          au <= beardWidth &&
+          !(v < 0.32 && au < 0.22);
+
+        if (inBeard) {
+          const wave1 = Math.sin(u * 24.0 + Math.sin(v * 7.5) * 1.45);
+          const wave2 = Math.sin(u * 58.0 + v * 6.0);
+          const strand = 0.5 + 0.32 * wave1 + 0.18 * wave2;
+          const underMouthAO = smoothstep(
+            0.22 + open * 0.08,
+            0.44 + open * 0.08,
+            v
+          );
+          const jawShade = smoothstep(beardWidth, beardWidth * 0.42, au);
+          const centerVolume = 0.68 + 0.32 * (1 - au / Math.max(0.2, beardWidth));
+          const microNoise = (hashCell(col, row, 97) - 0.5) * 0.09;
+
+          const lipCheck = au < 0.27 && v < 0.46;
+          mat = MATERIAL_CONFIG.SANTA_BEARD;
+          lum =
+            (0.28 + strand * 0.56 + microNoise) *
+            centerVolume *
+            (0.45 + 0.55 * jawShade) *
+            (lipCheck ? 0.52 + 0.48 * underMouthAO : 1.0);
+          if (v > 0.72) {
+            lum *= smoothstep(1.22, 0.7, v);
+          }
+          chCode = pickChar(BEARD_CHARS, lum);
+        }
+
+        if (v >= 0.16 && v <= 0.46 && au <= 0.24) {
+          const mouthHalfW = 0.175 + open * 0.025;
+          const mx = u / mouthHalfW;
+          if (Math.abs(mx) <= 1.15) {
+            const smileArc = -(mx * mx) * 0.032;
+            const upperLipY = 0.235 + smileArc - open * 0.015;
+            const lowerLipY = 0.265 + smileArc + open * 0.105;
+
+            if (v >= upperLipY && v <= lowerLipY && Math.abs(mx) <= 1.0) {
+              const insideNormY =
+                (v - upperLipY) / Math.max(0.015, lowerLipY - upperLipY);
+              if (open < 0.12) {
+                mat = MATERIAL_CONFIG.SANTA_CHEEK;
+                lum = 0.42 + (1 - Math.abs(mx)) * 0.2;
+                overrideChar = 95;
+              } else if (insideNormY < 0.22 && open > 0.28 && Math.abs(mx) < 0.76) {
+                mat = MATERIAL_CONFIG.SANTA_BEARD;
+                lum = 0.92;
+                overrideChar = 61;
+              } else if (insideNormY > 0.76 && open > 0.22 && Math.abs(mx) < 0.65) {
+                mat = MATERIAL_CONFIG.SANTA_CHEEK;
+                lum = 0.66 - Math.abs(mx) * 0.15;
+                overrideChar = 111;
+              } else {
+                mat = MATERIAL_CONFIG.SANTA_MOUTH;
+                lum = 0.16 + (1 - Math.abs(mx)) * 0.28;
+                overrideChar = insideNormY > 0.52 ? 35 : 64;
+              }
+            } else if (
+              v > lowerLipY &&
+              v <= lowerLipY + 0.055 &&
+              Math.abs(mx) <= 0.92
+            ) {
+              mat = MATERIAL_CONFIG.SANTA_CHEEK;
+              lum = 0.62 * (1 - Math.abs(mx) * 0.4);
+              chCode = pickChar(SKIN_CHARS, lum);
+            }
+          }
+        }
+
+        const stacheSpan = 0.62;
+        if (au <= stacheSpan && v >= 0.05 && v <= 0.34) {
+          const sx = au / stacheSpan;
+          const stacheArch =
+            0.135 - Math.sin(sx * Math.PI) * 0.025 + Math.pow(sx, 1.85) * 0.115;
+          const stacheHalfH =
+            (0.095 - sx * 0.036) * (0.88 + 0.12 * Math.sin(sx * Math.PI));
+          const distY = Math.abs(v - stacheArch);
+          if (distY <= stacheHalfH && au > 0.015) {
+            const ridge = 1 - distY / Math.max(0.01, stacheHalfH);
+            const hairSweep =
+              0.5 +
+              0.5 * Math.sin((au * 26.0 - Math.abs(v - stacheArch) * 28.0) * 1.4);
+            const philtrumDip = smoothstep(0.015, 0.085, au);
+            mat = MATERIAL_CONFIG.SANTA_BEARD;
+            lum =
+              (0.46 + ridge * 0.36 + hairSweep * 0.18) *
+              (0.68 + 0.32 * philtrumDip);
+            chCode = pickChar(BEARD_CHARS, lum);
+          }
+        }
+
+        const noseW = 0.15 + Math.max(0, v + 0.05) * 0.08;
+        const noseDist = Math.hypot(u / noseW, (v - noseTipY) / 0.115);
+        const onNoseTip = noseDist < 1.0 && v > -0.11 && v < 0.155;
+        const onNoseBridge =
+          v >= -0.27 && v <= -0.02 && au < 0.08 + (v + 0.27) * 0.18;
+
+        if (onNoseBridge && !onNoseTip) {
+          const bridgeT = 1 - au / Math.max(0.04, 0.08 + (v + 0.27) * 0.18);
+          mat = MATERIAL_CONFIG.SANTA_SKIN;
+          lum = 0.56 + bridgeT * 0.3;
+          chCode = pickChar(SKIN_CHARS, lum);
+        }
+
+        if (onNoseTip) {
+          const nz = Math.sqrt(Math.max(0, 1 - noseDist * noseDist));
+          const specDist = Math.hypot((u + 0.032) / 0.048, (v - (noseTipY - 0.032)) / 0.038);
+          const spec = specDist < 1 ? (1 - specDist) * 0.42 : 0;
+          const nostrilL = Math.hypot((u + 0.082) / 0.038, (v - (noseTipY + 0.055)) / 0.026);
+          const nostrilR = Math.hypot((u - 0.082) / 0.038, (v - (noseTipY + 0.055)) / 0.026);
+
+          if (nostrilL < 1.0 || nostrilR < 1.0) {
+            mat = MATERIAL_CONFIG.SANTA_MOUTH;
+            lum = 0.2;
+            overrideChar = 111;
+          } else {
+            mat = MATERIAL_CONFIG.SANTA_CHEEK;
+            lum = clamp(0.36 + nz * 0.54 + spec, 0.1, 1.0);
+            chCode = spec > 0.2 ? 42 : pickChar(SKIN_CHARS, lum);
+          }
+        }
+
+        for (let side = -1; side <= 1; side += 2) {
+          const ex = u - side * eyeSpacingX;
+          const ey = v - eyeCenterY;
+
+          const browArcY =
+            -0.375 -
+            browLift +
+            Math.pow(ex / 0.19, 2) * 0.068 -
+            side * ex * 0.07;
+          const browHalfH = 0.048 * (1 - clamp(Math.abs(ex) / 0.22, 0, 0.55));
+          if (Math.abs(ex) <= 0.195 && Math.abs(v - browArcY) <= browHalfH) {
+            const bRidge = 1 - Math.abs(v - browArcY) / Math.max(0.01, browHalfH);
+            const bHair =
+              0.5 + 0.5 * Math.sin(ex * 56.0 + side * (v - browArcY) * 44.0);
+            mat = MATERIAL_CONFIG.SANTA_BEARD;
+            lum = 0.55 + bRidge * 0.3 + bHair * 0.18;
+            chCode = pickChar(FUR_CHARS, lum);
+          }
+
+          const eyeHalfW = 0.132;
+          const openHalfH = Math.max(0.008, 0.072 * (1 - blink));
+          const almond = Math.hypot(ex / eyeHalfW, ey / openHalfH);
+          const socketDist = Math.hypot(ex / 0.158, ey / 0.095);
+
+          if (blink > 0.86) {
+            const lidCurveY = 0.022 + (ex / eyeHalfW) * (ex / eyeHalfW) * -0.024;
+            if (Math.abs(ex) <= eyeHalfW * 0.96 && Math.abs(ey - lidCurveY) < 0.019) {
+              mat = MATERIAL_CONFIG.SANTA_MOUTH;
+              lum = 0.25;
+              overrideChar = 95;
+            }
+          } else if (almond <= 1.0) {
+            const pupilCenterX = gazeX * 0.052;
+            const pupilCenterY = gazeY * 0.024 * (1 - blink * 0.7);
+            const pDist = Math.hypot(
+              (ex - pupilCenterX) / 0.056,
+              (ey - pupilCenterY) / (0.052 / Math.max(0.75, aspect * 1.1))
+            );
+            const pCore = Math.hypot(
+              (ex - pupilCenterX) / 0.029,
+              (ey - pupilCenterY) / 0.029
+            );
+            const glintDist = Math.hypot(
+              (ex - (pupilCenterX - 0.018)) / 0.014,
+              (ey - (pupilCenterY - 0.016)) / 0.014
+            );
+
+            if (glintDist < 1.0) {
+              mat = MATERIAL_CONFIG.SANTA_EYE;
+              lum = 1.0;
+              overrideChar = 42;
+            } else if (pCore < 1.0) {
+              mat = MATERIAL_CONFIG.SANTA_EYE;
+              lum = 0.12;
+              overrideChar = 64;
+            } else if (pDist < 1.0) {
+              mat = MATERIAL_CONFIG.SANTA_EYE;
+              lum = 0.42 + (1 - pDist) * 0.26;
+              overrideChar = 79;
+            } else {
+              mat = MATERIAL_CONFIG.SANTA_EYE;
+              lum = 0.88 - almond * 0.16;
+              overrideChar = ey < -openHalfH * 0.55 ? 61 : 46;
+            }
+          } else if (socketDist <= 1.0 && ey < -0.01) {
+            mat = MATERIAL_CONFIG.SANTA_MOUTH;
+            lum = 0.28;
+            overrideChar = 45;
+          }
+        }
+
+        if (mat < 0) {
           continue;
         }
-        const expand = 0.4 + this.mouthOpen * 0.85;
-        py = -0.255 + (py + 0.26) * expand;
-      }
 
-      const px = pxArr[i];
-      const pz = pzArr[i];
-
-      const x1 = px * cosY + pz * sinY;
-      const z1 = -px * sinY + pz * cosY;
-      const y2 = py * cosX - z1 * sinX;
-      const z2 = py * sinX + z1 * cosX;
-
-      const depth = camDist - z2;
-      if (depth <= 0.6) {
-        continue;
-      }
-
-      const proj = fovScale / depth;
-      const col = ((centerPxX + x1 * proj) * invCw) | 0;
-      const row = ((centerPxY - y2 * proj) * invCh) | 0;
-      if (col < 0 || col >= cols || row < 0 || row >= rows) {
-        continue;
-      }
-
-      const cellIdx = row * cols + col;
-      const zOut = zBase + z2 * depthScale;
-      if (zOut < renderer.zBuffer[cellIdx]) {
-        continue;
-      }
-
-      const nx1 = pnxArr[i] * cosY + pnzArr[i] * sinY;
-      const nz1 = -pnxArr[i] * sinY + pnzArr[i] * cosY;
-      const ny2 = pnyArr[i] * cosX - nz1 * sinX;
-      const nz2 = pnyArr[i] * sinX + nz1 * cosX;
-
-      let diffKey = nx1 * keyLx + ny2 * keyLy - nz2 * keyLz;
-      if (diffKey < 0) {
-        diffKey = -diffKey * 0.18;
-      }
-      let diffFill = nx1 * fillLx + ny2 * fillLy - nz2 * fillLz;
-      if (diffFill < 0) {
-        diffFill = 0;
-      }
-      const absNz = nz2 < 0 ? -nz2 : nz2;
-      const rim = Math.pow(1 - Math.min(1, absNz), 2) * 0.42;
-      const specDot = nx1 * halfLx + ny2 * halfLy + nz2 * halfLz;
-      const spec = specDot > 0 ? Math.pow(specDot, 14) * 0.45 : 0;
-
-      let lum = (0.14 + diffKey * 0.64 + diffFill * 0.18 + rim + spec) * paoArr[i];
-      if (furArr[i] === 1) {
-        lum *= 0.94 + deterministicUnit(i, 311) * 0.14;
-      }
-      lum *= emerge;
-
-      if (lum < 0.03) {
-        continue;
-      }
-      if (lum > 1) {
-        lum = 1;
-      }
-
-      const rampIdx = clamp((lum * RAMP_MAX_INDEX) | 0, 1, RAMP_MAX_INDEX);
-      const charCode = part === PART_MOUTH_CAVITY ? 35 : RAMP_CODES[rampIdx];
-      const colorIndex = getMaterialColorIndex(matArr[i], lum);
-
-      renderer.charBuffer[cellIdx] = charCode;
-      renderer.colorBuffer[cellIdx] = colorIndex;
-      renderer.zBuffer[cellIdx] = zOut;
-      renderer.hitBuffer[cellIdx] = 0;
-    }
-
-    this.renderEyes(
-      renderer,
-      emerge,
-      cosY,
-      sinY,
-      cosX,
-      sinX,
-      camDist,
-      fovScale,
-      centerPxX,
-      centerPxY,
-      invCw,
-      invCh,
-      zBase,
-      depthScale
-    );
-
-    const mouthPt = this.projectPoint(
-      0.0,
-      -0.27,
-      0.78,
-      cosY,
-      sinY,
-      cosX,
-      sinX,
-      camDist,
-      fovScale,
-      centerPxX,
-      centerPxY,
-      invCw,
-      invCh
-    );
-    if (mouthPt) {
-      this.mouthScreenPos.col = mouthPt.col;
-      this.mouthScreenPos.row = mouthPt.row;
-      this.mouthScreenPos.xPx = mouthPt.xPx / Math.max(1, renderer.dpr);
-      this.mouthScreenPos.yPx = mouthPt.yPx / Math.max(1, renderer.dpr);
-      this.mouthScreenPos.visible = true;
-    } else {
-      this.mouthScreenPos.visible = false;
-    }
-  }
-
-  renderEyes(
-    renderer,
-    emerge,
-    cosY,
-    sinY,
-    cosX,
-    sinX,
-    camDist,
-    fovScale,
-    centerPxX,
-    centerPxY,
-    invCw,
-    invCh,
-    zBase,
-    depthScale
-  ) {
-    const cols = renderer.cols;
-    const rows = renderer.rows;
-    const blinkWave = this.reducedMotion ? 0 : Math.sin(this.elapsed * 0.72);
-    const isBlinking = blinkWave > 0.985;
-
-    for (let side = -1; side <= 1; side += 2) {
-      const eyeCx = side * 0.27;
-      const eyeCy = 0.185;
-      const eyeCz = 0.735;
-
-      for (let iy = -2; iy <= 2; iy += 1) {
-        const ny = iy / 2.2;
-        for (let ix = -3; ix <= 3; ix += 1) {
-          const nx = ix / 3.2;
-          if (nx * nx + ny * ny > 1.0) {
-            continue;
-          }
-          if (isBlinking && Math.abs(iy) >= 1) {
-            continue;
-          }
-          const pt = this.projectPoint(
-            eyeCx + nx * 0.11,
-            eyeCy + ny * 0.068,
-            eyeCz,
-            cosY,
-            sinY,
-            cosX,
-            sinX,
-            camDist,
-            fovScale,
-            centerPxX,
-            centerPxY,
-            invCw,
-            invCh
-          );
-          if (!pt || pt.col < 0 || pt.col >= cols || pt.row < 0 || pt.row >= rows) {
-            continue;
-          }
-          const cellIdx = pt.row * cols + pt.col;
-          const zOut = zBase + pt.z * depthScale + 2.5;
-          if (zOut < renderer.zBuffer[cellIdx]) {
-            continue;
-          }
-          if (isBlinking) {
-            renderer.charBuffer[cellIdx] = 45;
-            renderer.colorBuffer[cellIdx] = getMaterialColorIndex(
-              MATERIAL_CONFIG.SANTA_BEARD,
-              0.85 * emerge
-            );
-          } else {
-            renderer.charBuffer[cellIdx] = 79;
-            renderer.colorBuffer[cellIdx] = getMaterialColorIndex(
-              MATERIAL_CONFIG.SANTA_EYE,
-              0.92 * emerge
-            );
-          }
-          renderer.zBuffer[cellIdx] = zOut;
+        const finalLum = clamp(lum * emerge * (0.28 + 0.72 * vignette), 0, 1);
+        if (finalLum < 0.04) {
+          continue;
         }
-      }
 
-      if (isBlinking) {
-        continue;
-      }
+        if (overrideChar > 0) {
+          chCode = overrideChar;
+        } else if (chCode === 32) {
+          const ri = clamp((finalLum * RAMP_MAX) | 0, 1, RAMP_MAX);
+          chCode = RAMP_CODES[ri];
+        }
 
-      const pupilPt = this.projectPoint(
-        eyeCx + this.pupilX,
-        eyeCy + this.pupilY,
-        eyeCz + 0.035,
-        cosY,
-        sinY,
-        cosX,
-        sinX,
-        camDist,
-        fovScale,
-        centerPxX,
-        centerPxY,
-        invCw,
-        invCh
-      );
-      if (pupilPt && pupilPt.col >= 0 && pupilPt.col < cols && pupilPt.row >= 0 && pupilPt.row < rows) {
-        const cellIdx = pupilPt.row * cols + pupilPt.col;
-        const zOut = zBase + pupilPt.z * depthScale + 3.2;
-        renderer.charBuffer[cellIdx] = 64;
-        renderer.colorBuffer[cellIdx] = getMaterialColorIndex(
-          MATERIAL_CONFIG.SANTA_EYE,
-          0.16 * emerge
-        );
-        renderer.zBuffer[cellIdx] = zOut;
-
-        if (pupilPt.row - 1 >= 0) {
-          const glintIdx = (pupilPt.row - 1) * cols + pupilPt.col;
-          renderer.charBuffer[glintIdx] = 46;
-          renderer.colorBuffer[glintIdx] = getMaterialColorIndex(
-            MATERIAL_CONFIG.SANTA_EYE,
-            0.98 * emerge
-          );
-          renderer.zBuffer[glintIdx] = zOut + 0.4;
+        const cellIdx = rowOffset + col;
+        if (zSanta >= renderer.zBuffer[cellIdx]) {
+          renderer.charBuffer[cellIdx] = chCode;
+          renderer.colorBuffer[cellIdx] = getMaterialColorIndex(mat, finalLum);
+          renderer.zBuffer[cellIdx] = zSanta;
+          renderer.hitBuffer[cellIdx] = 0;
         }
       }
     }
