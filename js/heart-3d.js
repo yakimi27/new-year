@@ -557,8 +557,8 @@ export class HeartFinale3D {
     const ratio = clamp(this.burstAge / HEART_CONFIG.BURST_DURATION_SEC, 0, 1);
     const ringCount = 28;
     const minDim = Math.min(renderer.cols * renderer.cellWidthDevice, renderer.rows * renderer.cellHeightDevice);
-    const maxRadius = minDim * 0.42;
-    const r = minDim * 0.06 + maxRadius * Math.pow(ratio, 0.65);
+    const maxRadius = minDim * 0.28;
+    const r = minDim * 0.04 + maxRadius * Math.pow(ratio, 0.65);
     const zOut = HEART_CONFIG.Z_HEART_BASE + 16;
 
     for (let i = 0; i < ringCount; i += 1) {
@@ -610,7 +610,7 @@ export class HeartFinale3D {
     const centerPxX = gridPxW * 0.5;
     const centerPxY = startY + (endY - startY) * riseEased;
 
-    const fovScale = Math.min(gridPxW * 1.12, gridPxH * 1.12) * 1.05;
+    const fovScale = Math.min(gridPxW, gridPxH) * 0.72;
     const beat = this.reducedMotion
       ? 1
       : 1 + Math.pow(Math.max(0, Math.sin(this.elapsed * 3.1)), 6) * 0.045;
