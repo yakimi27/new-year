@@ -11,7 +11,8 @@ export const EVENTS = Object.freeze({
   SCROLL_PROGRESS: "stage:scroll-progress",
   DETAIL_MODE_CHANGED: "tree:detail-mode",
   GIFT_OPENED: "gift:opened",
-  WISH_MODAL_CLOSED: "gift:modal-closed"
+  WISH_MODAL_CLOSED: "gift:modal-closed",
+  FINALE_UNLOCKED: "finale:unlocked"
 });
 
 export const DOM_IDS = Object.freeze({
@@ -33,7 +34,15 @@ export const DOM_IDS = Object.freeze({
   WISH_MODAL_HEADLINE: "wish-modal-headline",
   WISH_MODAL_BODY: "wish-modal-body",
   WISH_MODAL_META: "wish-modal-meta",
-  WISH_MODAL_CLOSE: "wish-modal-close"
+  WISH_MODAL_CLOSE: "wish-modal-close",
+  SANTA_BUBBLE: "santa-bubble",
+  SANTA_CARD_3D: "santa-card-3d",
+  SANTA_SHADOW_FRAME: "santa-shadow-frame",
+  SANTA_AMBIENT_BACK: "santa-ambient-back",
+  SANTA_AMBIENT_FRONT: "santa-ambient-front",
+  SANTA_SPEECH_TEXT: "santa-speech-text",
+  SANTA_REPLAY_BTN: "santa-replay-btn",
+  SANTA_SPEECH_STATUS: "santa-speech-status"
 });
 
 export const UI_COPY_UK = Object.freeze({
@@ -63,7 +72,13 @@ export const UI_COPY_UK = Object.freeze({
   WISH_META_PROGRESS_PREFIX: "~ Відкрито подарунків під ялинкою: ",
   WISH_META_PROGRESS_SEP: " з ",
   WISH_META_PROGRESS_SUFFIX: " ~",
-  WISH_META_ALL_OPENED: "* ~ Усі подарунки під ялинкою відкрито! ~ *"
+  WISH_META_ALL_OPENED: "* ~ Усі подарунки під ялинкою відкрито! ~ *",
+  SANTA_SPEECH_TEXT:
+    "Щасливого нового року! Я, тобто Артем, щиро і від душі бажаю тобі тільки найкращого!",
+  FINALE_SCROLL_CUE_WIDE: "* ~ [ v ГОРТАЙ ВНИЗ ДО СЮРПРИЗУ v ] ~ *",
+  FINALE_SCROLL_CUE_COMPACT: "[ v ГОРТАЙ ДО СЮРПРИЗУ v ]",
+  SANTA_REPLAY_LABEL: "[   П О В Т О Р И Т И   ]",
+  SANTA_SPEAKER_TAG: "~ * [ ДІД МОРОЗ (АРТЕМ) ] * ~"
 });
 
 export const VISITOR_MAX_LENGTH = 40;
@@ -95,7 +110,13 @@ export const MATERIAL_CONFIG = Object.freeze({
   AMBER_ORNAMENT: 4,
   SILVER_ORNAMENT: 5,
   STAR_GOLD: 6,
-  SNOW_SURFACE: 7
+  SNOW_SURFACE: 7,
+  SANTA_SKIN: 8,
+  SANTA_HAT: 9,
+  SANTA_BEARD: 10,
+  SANTA_CHEEK: 11,
+  SANTA_MOUTH: 12,
+  SANTA_EYE: 13
 });
 
 function toHexByte(channel) {
@@ -191,6 +212,45 @@ const MATERIAL_RAMPS = [
     [0.42, 112, 126, 122],
     [0.78, 196, 208, 204],
     [1.0, 244, 248, 246]
+  ]),
+  buildShadeRamp([
+    [0.0, 56, 32, 22],
+    [0.36, 146, 98, 72],
+    [0.72, 214, 162, 126],
+    [0.92, 242, 204, 174],
+    [1.0, 252, 232, 214]
+  ]),
+  buildShadeRamp([
+    [0.0, 42, 10, 12],
+    [0.38, 122, 28, 30],
+    [0.74, 184, 52, 48],
+    [0.92, 218, 96, 86],
+    [1.0, 242, 172, 160]
+  ]),
+  buildShadeRamp([
+    [0.0, 38, 44, 44],
+    [0.36, 118, 126, 126],
+    [0.72, 198, 206, 204],
+    [0.9, 236, 240, 238],
+    [1.0, 250, 252, 250]
+  ]),
+  buildShadeRamp([
+    [0.0, 58, 24, 22],
+    [0.42, 164, 78, 70],
+    [0.78, 222, 128, 114],
+    [1.0, 246, 186, 172]
+  ]),
+  buildShadeRamp([
+    [0.0, 20, 6, 8],
+    [0.45, 72, 18, 22],
+    [0.82, 134, 40, 42],
+    [1.0, 178, 76, 72]
+  ]),
+  buildShadeRamp([
+    [0.0, 14, 18, 20],
+    [0.45, 36, 52, 58],
+    [0.78, 110, 146, 162],
+    [1.0, 238, 246, 248]
   ])
 ];
 
@@ -357,4 +417,28 @@ export const GIFT_UI_CONFIG = Object.freeze({
   BURST_DURATION_SEC: 0.62,
   Z_GIFT_OVERLAY: 38,
   MODAL_HIDE_MS: 240
+});
+
+export const FINALE_CONFIG = Object.freeze({
+  BASE_TRACK_DVH: 450,
+  FINALE_TRACK_DVH: 680,
+  TREE_FADE_START: 0.0,
+  TREE_FADE_END: 0.35,
+  GIFT_HIDE_PROGRESS: 0.05,
+  HEAD_EMERGE_START: 0.3,
+  HEAD_EMERGE_END: 0.75,
+  SPEECH_TRIGGER_PROGRESS: 0.7,
+  SPEECH_HIDE_PROGRESS: 0.62,
+  MAX_YAW_RAD: 0.38,
+  MAX_PITCH_RAD: 0.24,
+  HEAD_DAMP_RATE: 6.8,
+  PUPIL_DAMP_RATE: 11.5,
+  PUPIL_MAX_OFFSET_X: 0.055,
+  PUPIL_MAX_OFFSET_Y: 0.042,
+  IDLE_GAZE_SPEED: 0.55,
+  CHAR_INTERVAL_SEC: 0.046,
+  SPACE_INTERVAL_SEC: 0.075,
+  PUNCT_PAUSE_SEC: 0.16,
+  MOUTH_SMOOTH_RATE: 18.0,
+  Z_SANTA_BASE: 10
 });
