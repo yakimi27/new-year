@@ -82,7 +82,7 @@ export const UI_COPY_UK = Object.freeze({
   HEART_SCROLL_CUE: "* ~ [ v хммм v ] ~ *",
   HEART_TAP_HINT: "* ~ [ Натисни на серце ] ~ *",
   HEART_TAP_HINT_COMPACT: "[ Натисни на серце ]",
-  SANTA_SPEAKER_TAG: "~ * [ АРТЕМ ] * ~"
+  SANTA_SPEAKER_TAG: "~ * [ артем швепс йоу ] * ~"
 });
 
 export const VISITOR_MAX_LENGTH = 40;
