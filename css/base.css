@@ -51,9 +51,6 @@ body {
   color: var(--fg-primary);
   font-family: var(--font-mono);
   font-variant-ligatures: none;
-  overflow-x: clip;
-  overscroll-behavior-x: none;
-  overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeSpeed;
@@ -77,8 +74,6 @@ body.is-scroll-locked {
   height: 450vh;
   height: 450dvh;
   background-color: var(--bg-void);
-  overscroll-behavior-x: none;
-  overscroll-behavior-y: none;
   touch-action: pan-y;
 }
 
@@ -107,9 +102,8 @@ body.is-scroll-locked {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+  overflow: clip;
   background-color: var(--bg-void);
-  overscroll-behavior: none;
-  overscroll-behavior-y: none;
   touch-action: pan-y;
 }
 
