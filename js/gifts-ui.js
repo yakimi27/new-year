@@ -6,6 +6,7 @@ import {
   TREE_CONFIG,
   UI_COPY_UK
 } from "./config.js";
+import { EntryParallax3D } from "./entry-3d.js";
 import { getWishForVisitor } from "./wishes.js";
 
 const SPARK_GLYPH_CODES = new Uint16Array([42, 43, 126, 46]);
@@ -113,6 +114,16 @@ export class GiftsUiController {
     };
 
     this.hotspotSlots = [];
+    this.wishParallax = new EntryParallax3D({
+      modalId: DOM_IDS.WISH_MODAL,
+      cardId: "wish-card-3d",
+      shadowId: "wish-shadow-frame",
+      backLayerId: "wish-ambient-back",
+      frontLayerId: "wish-ambient-front",
+      emblemWrapId: "wish-art-wrap",
+      canvasId: null,
+      autoStart: false
+    });
     this.initHotspotButtons();
     this.bindCanvasEvents();
     this.bindModalEvents();
@@ -137,6 +148,9 @@ export class GiftsUiController {
 
   setReducedMotion(enabled) {
     this.reducedMotion = Boolean(enabled);
+    if (this.wishParallax) {
+      this.wishParallax.setReducedMotion(this.reducedMotion);
+    }
   }
 
   setScrollProgress(progress) {
@@ -747,6 +761,9 @@ export class GiftsUiController {
     if (this.modalEl) {
       this.modalEl.hidden = false;
       this.modalEl.removeAttribute("aria-hidden");
+      if (this.wishParallax) {
+        this.wishParallax.start();
+      }
       window.requestAnimationFrame(() => {
         if (this.isModalOpen && this.modalEl) {
           this.modalEl.classList.remove("is-hidden");
@@ -780,6 +797,9 @@ export class GiftsUiController {
     const closedGiftId = this.activeModalGiftId;
     this.isModalOpen = false;
     this.activeModalGiftId = 0;
+    if (this.wishParallax) {
+      this.wishParallax.stop();
+    }
 
     if (this.modalEl) {
       this.modalEl.classList.add("is-hidden");

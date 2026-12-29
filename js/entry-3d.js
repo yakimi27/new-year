@@ -40,19 +40,29 @@ function buildLowBrightnessLut() {
 const EMBLEM_COLOR_LUT = buildLowBrightnessLut();
 
 export class EntryParallax3D {
-  constructor() {
-    this.modalEl = document.getElementById("entry-modal");
-    this.cardEl = document.getElementById("entry-card-3d");
-    this.shadowEl = document.getElementById("entry-shadow-frame");
-    this.backLayerEl = document.getElementById("entry-ambient-back");
-    this.frontLayerEl = document.getElementById("entry-ambient-front");
-    this.emblemWrapEl = document.getElementById("entry-emblem-wrap");
-    this.canvas = document.getElementById("entry-emblem-canvas");
+  constructor(options = {}) {
+    const modalId = options.modalId || "entry-modal";
+    const cardId = options.cardId || "entry-card-3d";
+    const shadowId = options.shadowId || "entry-shadow-frame";
+    const backLayerId = options.backLayerId || "entry-ambient-back";
+    const frontLayerId = options.frontLayerId || "entry-ambient-front";
+    const emblemWrapId = options.emblemWrapId || "entry-emblem-wrap";
+    const canvasId =
+      options.canvasId === undefined ? "entry-emblem-canvas" : options.canvasId;
+    const autoStart = options.autoStart !== false;
+
+    this.modalEl = document.getElementById(modalId);
+    this.cardEl = document.getElementById(cardId);
+    this.shadowEl = document.getElementById(shadowId);
+    this.backLayerEl = document.getElementById(backLayerId);
+    this.frontLayerEl = document.getElementById(frontLayerId);
+    this.emblemWrapEl = document.getElementById(emblemWrapId);
+    this.canvas = canvasId ? document.getElementById(canvasId) : null;
     this.ctx = this.canvas
       ? this.canvas.getContext("2d", { alpha: false })
       : null;
 
-    this.isOpen = true;
+    this.isOpen = autoStart;
     this.reducedMotion = false;
     this.rafId = 0;
     this.lastTime = 0;
@@ -96,7 +106,9 @@ export class EntryParallax3D {
     this.tick = this.tick.bind(this);
 
     this.bindEvents();
-    this.start();
+    if (autoStart) {
+      this.start();
+    }
   }
 
   sampleEmblemSurface(collector, uSteps, vSteps, part, aoBase, evalFn) {
@@ -388,6 +400,8 @@ export class EntryParallax3D {
 
   stop() {
     this.isOpen = false;
+    this.targetX = 0;
+    this.targetY = 0;
     if (this.rafId !== 0) {
       window.cancelAnimationFrame(this.rafId);
       this.rafId = 0;

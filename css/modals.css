@@ -43,6 +43,10 @@
   transform-style: preserve-3d;
 }
 
+.entry-parallax-rig-wish {
+  max-width: 56ch;
+}
+
 .entry-ambient-layer {
   position: absolute;
   left: -8ch;
@@ -439,8 +443,17 @@
   padding-bottom: 0.75rem;
 }
 
+.ascii-wish-art-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  transform: translate3d(0, 0, 18px);
+  will-change: transform;
+}
+
 .ascii-wish-art {
-  margin: 0 auto 0.55rem;
+  margin: 0;
   color: var(--fg-gold);
   font-family: var(--font-mono);
   font-size: 0.78rem;

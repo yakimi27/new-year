@@ -138,50 +138,86 @@
 
   <div
     id="wish-modal"
-    class="ascii-modal-backdrop is-hidden"
+    class="ascii-modal-backdrop ascii-entry-perspective is-hidden"
     role="dialog"
     aria-modal="true"
     aria-labelledby="wish-modal-title"
     aria-describedby="wish-modal-body"
     hidden
   >
-    <div class="ascii-window ascii-window-wish">
-      <div class="ascii-edge-row" aria-hidden="true">
-        <span>+</span><span class="ascii-edge-fill">================================================================================</span><span>+</span>
-      </div>
+    <div id="wish-parallax-rig" class="entry-parallax-rig entry-parallax-rig-wish">
+      <pre id="wish-ambient-back" class="entry-ambient-layer entry-ambient-back" aria-hidden="true">  .       *             .                  .             *       .
+       .        +                 .                +        .
+  *                  .                        .                  *
 
-      <div class="ascii-body-row">
-        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
-        <div class="ascii-window-inner ascii-wish-header">
-          <pre id="wish-modal-art" class="ascii-wish-art" aria-hidden="true"></pre>
-          <p id="wish-modal-ribbon" class="ascii-ornament" aria-hidden="true">* ~ * ~ [ ПОДАРУНОК ] ~ * ~ *</p>
-          <h2 id="wish-modal-title" class="ascii-title">З Новим 2027 роком!</h2>
-          <p id="wish-modal-headline" class="ascii-wish-headline"></p>
+
+  .        :                                            :        .
+       *             .                        .             *</pre>
+
+      <div id="wish-shadow-frame" class="entry-shadow-frame" aria-hidden="true">
+        <div class="ascii-edge-row ascii-edge-shadow">
+          <span>.+</span><span class="ascii-edge-fill">================================================================================</span><span>+.</span>
         </div>
-        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
+        <div class="entry-shadow-mid"></div>
+        <div class="ascii-edge-row ascii-edge-shadow">
+          <span>'+</span><span class="ascii-edge-fill">================================================================================</span><span>+'</span>
+        </div>
       </div>
 
-      <div class="ascii-edge-row ascii-edge-muted" aria-hidden="true">
-        <span>+</span><span class="ascii-edge-fill">--------------------------------------------------------------------------------</span><span>+</span>
-      </div>
+      <div id="wish-card-3d" class="ascii-window ascii-window-3d ascii-window-wish">
+        <div class="ascii-bevel-roof" aria-hidden="true">
+          <span>/.</span><span class="ascii-edge-fill">________________________________________________________________________________</span><span>.\</span>
+        </div>
+        <div class="ascii-edge-row" aria-hidden="true">
+          <span>|+</span><span class="ascii-edge-fill">================================================================================</span><span>+|</span>
+        </div>
 
-      <div class="ascii-body-row">
-        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
-        <div class="ascii-window-inner ascii-wish-content">
-          <p id="wish-modal-body" class="ascii-wish-body"></p>
-          <p id="wish-modal-meta" class="ascii-wish-meta"></p>
-          <div class="ascii-actions">
-            <button id="wish-modal-close" type="button" class="ascii-button">
-              [ ЗАКРИТИ ]
-            </button>
+        <div class="ascii-body-row ascii-body-row-3d">
+          <div class="ascii-side-rail ascii-side-rail-3d" aria-hidden="true">||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||</div>
+          <div class="ascii-window-inner entry-depth-header ascii-wish-header">
+            <div id="wish-art-wrap" class="ascii-wish-art-wrap" aria-hidden="true">
+              <pre id="wish-modal-art" class="ascii-wish-art"></pre>
+            </div>
+            <p id="wish-modal-ribbon" class="ascii-ornament entry-floating-tag" aria-hidden="true">* ~ * ~ [ ПОДАРУНОК ] ~ * ~ *</p>
+            <h2 id="wish-modal-title" class="ascii-title entry-floating-title">З Новим 2027 роком!</h2>
+            <p id="wish-modal-headline" class="ascii-wish-headline entry-floating-tag"></p>
           </div>
+          <div class="ascii-side-rail ascii-side-rail-3d" aria-hidden="true">||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||</div>
         </div>
-        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
+
+        <div class="ascii-edge-row ascii-edge-muted" aria-hidden="true">
+          <span>|+</span><span class="ascii-edge-fill">--------------------------------------------------------------------------------</span><span>+|</span>
+        </div>
+
+        <div class="ascii-body-row ascii-body-row-3d">
+          <div class="ascii-side-rail ascii-side-rail-3d" aria-hidden="true">||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||</div>
+          <div class="ascii-window-inner entry-depth-form ascii-wish-content">
+            <p id="wish-modal-body" class="ascii-wish-body entry-floating-tag"></p>
+            <p id="wish-modal-meta" class="ascii-wish-meta"></p>
+            <div class="ascii-actions entry-floating-cta">
+              <button id="wish-modal-close" type="button" class="ascii-button ascii-button-3d">
+                <span class="ascii-btn-top" aria-hidden="true">.__---------------__.</span>
+                <span class="ascii-btn-face">[   З А К Р И Т И   ]</span>
+                <span class="ascii-btn-base" aria-hidden="true">\===================/</span>
+              </button>
+            </div>
+          </div>
+          <div class="ascii-side-rail ascii-side-rail-3d" aria-hidden="true">||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||</div>
+        </div>
+
+        <div class="ascii-edge-row" aria-hidden="true">
+          <span>|+</span><span class="ascii-edge-fill">================================================================================</span><span>+|</span>
+        </div>
+        <div class="ascii-bevel-floor" aria-hidden="true">
+          <span>\+</span><span class="ascii-edge-fill">================================================================================</span><span>+/</span>
+        </div>
       </div>
 
-      <div class="ascii-edge-row" aria-hidden="true">
-        <span>+</span><span class="ascii-edge-fill">================================================================================</span><span>+</span>
-      </div>
+      <pre id="wish-ambient-front" class="entry-ambient-layer entry-ambient-front" aria-hidden="true">      *~.                                                    .~*
+
+
+                                                                  
+      '~*                                                    *~'</pre>
     </div>
   </div>
 
