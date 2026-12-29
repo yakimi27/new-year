@@ -2043,7 +2043,8 @@ export class AsciiTree3D {
     const sinX = Math.sin(pitch);
     const roll = this.reducedMotion
       ? 0
-      : Math.sin(this.angleY * 0.75) * TREE_CONFIG.CAMERA_ROLL_AMP;
+      : Math.sin(this.elapsed * (TREE_CONFIG.ROTATION_SPEED_RAD * 0.75)) *
+        TREE_CONFIG.CAMERA_ROLL_AMP;
     const cosZ = Math.cos(roll);
     const sinZ = Math.sin(roll);
 
