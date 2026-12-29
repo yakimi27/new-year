@@ -9,13 +9,16 @@ export const EVENTS = Object.freeze({
   VISITOR_ENTERED: "visitor:entered",
   INTRO_UNLOCKED: "intro:unlocked",
   SCROLL_PROGRESS: "stage:scroll-progress",
-  DETAIL_MODE_CHANGED: "tree:detail-mode"
+  DETAIL_MODE_CHANGED: "tree:detail-mode",
+  GIFT_OPENED: "gift:opened",
+  WISH_MODAL_CLOSED: "gift:modal-closed"
 });
 
 export const DOM_IDS = Object.freeze({
   SCROLL_TRACK: "scroll-track",
   STAGE_VIEWPORT: "stage-viewport",
   ASCII_STAGE: "ascii-stage",
+  GIFT_HOTSPOTS: "gift-hotspots",
   SIRI_EDGE_AURA: "siri-edge-aura",
   STAGE_STATUS_BADGE: "stage-status-badge",
   ENTRY_MODAL: "entry-modal",
@@ -24,9 +27,12 @@ export const DOM_IDS = Object.freeze({
   VISITOR_NAME_INPUT: "visitor-name-input",
   ENTRY_ERROR: "entry-error",
   WISH_MODAL: "wish-modal",
+  WISH_MODAL_ART: "wish-modal-art",
+  WISH_MODAL_RIBBON: "wish-modal-ribbon",
   WISH_MODAL_TITLE: "wish-modal-title",
   WISH_MODAL_HEADLINE: "wish-modal-headline",
   WISH_MODAL_BODY: "wish-modal-body",
+  WISH_MODAL_META: "wish-modal-meta",
   WISH_MODAL_CLOSE: "wish-modal-close"
 });
 
@@ -42,7 +48,22 @@ export const UI_COPY_UK = Object.freeze({
   SCROLL_CUE_WIDE: "* ~ [ v ГОРТАЙ ВНИЗ v ] ~ *",
   SCROLL_CUE_COMPACT: "[ v ГОРТАЙ ВНИЗ v ]",
   SCROLL_CUE_SOFT_WIDE: ". ~ [ v ГОРТАЙ ВНИЗ v ] ~ .",
-  SCROLL_CUE_SOFT_COMPACT: "[ . ГОРТАЙ ВНИЗ . ]"
+  SCROLL_CUE_SOFT_COMPACT: "[ . ГОРТАЙ ВНИЗ . ]",
+  GIFT_PROMPT_WIDE: "* ~ [ Натисни на подарунок під ялинкою ] ~ *",
+  GIFT_PROMPT_MEDIUM: "[ Натисни на подарунок під ялинкою ]",
+  GIFT_PROMPT_COMPACT: "[ Натисни на подарунок ]",
+  GIFT_PROMPT_OPEN_PREFIX: "* ~ [ Відкрити подарунок #",
+  GIFT_PROMPT_REOPEN_PREFIX: "* ~ [ Перечитати подарунок #",
+  GIFT_PROMPT_ACTIVE_SUFFIX: " ] ~ *",
+  GIFT_PROMPT_COMPACT_ACTIVE_PREFIX: "[ Подарунок #",
+  GIFT_PROMPT_COMPACT_ACTIVE_SUFFIX: " ]",
+  GIFT_HOTSPOT_ARIA_PREFIX: "Відкрити подарунок №",
+  GIFT_HOTSPOT_ARIA_SUFFIX: " під ялинкою",
+  GIFT_HOTSPOT_OPENED_SUFFIX: " (вже відкрито)",
+  WISH_META_PROGRESS_PREFIX: "~ Відкрито подарунків під ялинкою: ",
+  WISH_META_PROGRESS_SEP: " з ",
+  WISH_META_PROGRESS_SUFFIX: " ~",
+  WISH_META_ALL_OPENED: "* ~ Усі подарунки під ялинкою відкрито! ~ *"
 });
 
 export const VISITOR_MAX_LENGTH = 40;
@@ -323,4 +344,17 @@ export const TREE_CONFIG = Object.freeze({
   STAR_END: 0.8,
   GIFTS_START: 0.8,
   GIFTS_END: 0.98
+});
+
+export const GIFT_UI_CONFIG = Object.freeze({
+  MIN_TOUCH_TARGET_PX: 48,
+  COARSE_HIT_PAD_PX: 12,
+  FINE_HIT_PAD_PX: 4,
+  MAX_TAP_DRIFT_PX: 14,
+  DEDUPE_CLICK_WINDOW_MS: 450,
+  PROMPT_REVEAL_START: 0.83,
+  PROMPT_REVEAL_END: 0.93,
+  BURST_DURATION_SEC: 0.62,
+  Z_GIFT_OVERLAY: 38,
+  MODAL_HIDE_MS: 240
 });

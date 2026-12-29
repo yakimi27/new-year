@@ -398,6 +398,58 @@
   text-align: center;
 }
 
+.ascii-stage.has-gift-hover {
+  cursor: pointer;
+}
+
+.gift-hotspots {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.gift-hotspot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 1px dashed transparent;
+  color: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+.gift-hotspot:focus-visible {
+  border-color: var(--fg-gold);
+  background-color: rgba(0, 0, 0, 0.25);
+}
+
+.ascii-wish-header {
+  padding-bottom: 0.75rem;
+}
+
+.ascii-wish-art {
+  margin: 0 auto 0.55rem;
+  color: var(--fg-gold);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: pre;
+  user-select: none;
+}
+
 .ascii-wish-headline {
   color: var(--fg-gold);
   font-size: 0.95rem;
@@ -411,7 +463,16 @@
   font-size: 0.9375rem;
   line-height: 1.65;
   white-space: pre-line;
-  margin-bottom: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.ascii-wish-meta {
+  color: var(--fg-secondary);
+  font-size: 0.775rem;
+  letter-spacing: 0.03em;
+  text-align: center;
+  margin-bottom: 0.95rem;
+  user-select: none;
 }
 
 @media (max-width: 540px) {

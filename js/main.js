@@ -7,6 +7,7 @@ import {
   UI_COPY_UK
 } from "./config.js";
 import { EntryParallax3D } from "./entry-3d.js";
+import { GiftsUiController } from "./gifts-ui.js";
 import { AsciiGridRenderer } from "./grid-renderer.js";
 import { IntroSequence } from "./intro-sequence.js";
 import { ScrollController } from "./scroll-controller.js";
@@ -27,7 +28,8 @@ const appState = {
   snowfall: null,
   introSequence: null,
   scrollController: null,
-  tree3D: null
+  tree3D: null,
+  giftsUi: null
 };
 
 const visitorListeners = new Set();
@@ -63,6 +65,10 @@ export function getScrollController() {
 
 export function getTree3D() {
   return appState.tree3D;
+}
+
+export function getGiftsUi() {
+  return appState.giftsUi;
 }
 
 export function getTreeDetailMode() {
@@ -129,6 +135,10 @@ function renderSceneFrame() {
     if (tree) {
       tree.render(renderer);
     }
+    if (appState.giftsUi) {
+      appState.giftsUi.render(renderer);
+      appState.giftsUi.syncHotspots();
+    }
     if (snowfall) {
       snowfall.render(renderer);
     }
@@ -162,6 +172,10 @@ function stepAnimationFrame(timestamp) {
   if (appState.tree3D) {
     appState.tree3D.setScrollProgress(scrollProgress);
     appState.tree3D.update(dt);
+  }
+  if (appState.giftsUi) {
+    appState.giftsUi.setScrollProgress(scrollProgress);
+    appState.giftsUi.update(dt);
   }
   if (appState.snowfall) {
     appState.snowfall.update(dt);
@@ -274,6 +288,9 @@ function bindMotionAndVisibilityWatchers() {
       if (appState.tree3D) {
         appState.tree3D.setReducedMotion(reduced);
       }
+      if (appState.giftsUi) {
+        appState.giftsUi.setReducedMotion(reduced);
+      }
     };
     syncMotionPreference();
     if (typeof motionQuery.addEventListener === "function") {
@@ -284,6 +301,7 @@ function bindMotionAndVisibilityWatchers() {
 
 function initAsciiEngine() {
   const canvasEl = document.getElementById(DOM_IDS.ASCII_STAGE);
+  const hotspotsEl = document.getElementById(DOM_IDS.GIFT_HOTSPOTS);
   const stageViewportEl = document.getElementById(DOM_IDS.STAGE_VIEWPORT);
   const scrollTrackEl = document.getElementById(DOM_IDS.SCROLL_TRACK);
   const auraEl = document.getElementById(DOM_IDS.SIRI_EDGE_AURA);
@@ -305,12 +323,23 @@ function initAsciiEngine() {
     onScrollUnlock: handleIntroScrollUnlock
   });
 
+  const giftsUi = new GiftsUiController({
+    canvasElement: canvasEl,
+    hotspotsContainer: hotspotsEl,
+    renderer,
+    tree3D,
+    getVisitor: getActiveVisitor,
+    isInteractive: () => !appState.isEntryOpen && appState.isSceneActive,
+    requestRender: renderSceneFrame
+  });
+
   appState.entryParallax = entryParallax;
   appState.scrollController = scrollController;
   appState.gridRenderer = renderer;
   appState.tree3D = tree3D;
   appState.snowfall = snowfall;
   appState.introSequence = introSequence;
+  appState.giftsUi = giftsUi;
 
   window.setTreeDetailMode = setTreeDetailMode;
   window.getTreeDetailMode = getTreeDetailMode;
@@ -476,6 +505,9 @@ function initEntryModal() {
     }
     if (appState.tree3D) {
       appState.tree3D.resetSnowAccumulation();
+    }
+    if (appState.giftsUi) {
+      appState.giftsUi.resetOpenedState();
     }
     if (appState.introSequence) {
       appState.introSequence.start(visitorProfile);
