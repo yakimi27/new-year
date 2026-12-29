@@ -1,116 +1,48 @@
 import { VISITOR_MAX_LENGTH } from "./config.js";
 
-const FRIEND_PROFILES = Object.freeze({
-  vlad: Object.freeze({
-    id: "vlad",
-    displayName: "Влад",
-    vocativeName: "Владе",
-    aliases: Object.freeze([
-      "влад",
-      "владислав",
-      "владіслав",
-      "владик",
-      "владік",
-      "владос",
-      "владиславчик",
-      "владюша",
-      "vlad",
-      "vladyslav",
-      "vladislav",
-      "vladik"
-    ])
-  }),
-  ksyusha: Object.freeze({
-    id: "ksyusha",
-    displayName: "Ксюша",
-    vocativeName: "Ксюшо",
-    aliases: Object.freeze([
-      "ксюша",
-      "ксенія",
-      "ксения",
-      "ксюня",
-      "ксюха",
-      "ксю",
-      "ксюшка",
-      "ксюшенька",
-      "ксюшечка",
-      "ксенька",
-      "ksyusha",
-      "ksenia",
-      "kseniia",
-      "kseniya",
-      "ksenya",
-      "ksusha"
-    ])
-  }),
-  dima: Object.freeze({
-    id: "dima",
-    displayName: "Діма",
-    vocativeName: "Дімо",
-    aliases: Object.freeze([
-      "діма",
-      "дима",
-      "дмитро",
-      "дмитрий",
-      "дімон",
-      "димон",
-      "дімка",
-      "димка",
-      "димуля",
-      "дімуля",
-      "дімас",
-      "димас",
-      "митя",
-      "dima",
-      "dmytro",
-      "dmitry",
-      "dmitriy",
-      "dimon",
-      "dimka"
-    ])
-  }),
-  kirill: Object.freeze({
-    id: "kirill",
-    displayName: "Кирило",
-    vocativeName: "Кириле",
-    aliases: Object.freeze([
-      "кирило",
-      "кирилл",
-      "кіріл",
-      "кірілл",
-      "кирил",
-      "киря",
-      "кіря",
-      "кирюша",
-      "кірюша",
-      "кирюха",
-      "кірюха",
-      "kirill",
-      "kyrylo",
-      "kyryl",
-      "kiril"
-    ])
-  })
-});
-
-const ALIAS_TO_PROFILE_ID = new Map();
-
-for (const profile of Object.values(FRIEND_PROFILES)) {
-  for (const alias of profile.aliases) {
-    ALIAS_TO_PROFILE_ID.set(alias, profile.id);
-  }
+function defineProfile(id, displayName, vocativeName, aliases) {
+  return Object.freeze({
+    id,
+    displayName,
+    vocativeName,
+    aliases: Object.freeze(aliases.trim().split(/\s+/))
+  });
 }
+
+const FRIEND_PROFILES = Object.freeze({
+  vlad: defineProfile("vlad", "Влад", "Владосік", `
+    влад владислав владик владос владиславчик владюша
+    владя владька владичка владось владюха владуся
+    vlad vladyslav vladislav vladik vlados
+  `),
+  ksyusha: defineProfile("ksyusha", "Ксюша", "Ксюша", `
+    ксюша ксенія ксюня ксюха ксю ксюшка ксюшенька ксюшечка ксенька
+    ксеня ксенечка ксюнчик ксюся
+    ksyusha ksiusha ksenia kseniia kseniya ksenya ksusha ksu xenia
+  `),
+  dima: defineProfile("dima", "Діма", "Дімка", `
+    діма дмитро дмитрий дімон дімка дімуля дімас митя
+    дімочка дімчик дімасик дімончик діман дмитрик
+    dima dmytro dmitry dmitriy dmitrii dimon dimka dimas diman mitya
+  `),
+  kirill: defineProfile("kirill", "Кирило", "Кирільчіку", `
+    кирило кирилл кирил киря кирюша кирюха
+    кирилко кирюшка кирюня кирик
+    kirill kyrylo kyryl kiril kiryl kirilo cyril
+  `)
+});
 
 const LETTER_PATTERN = new RegExp("\\p{L}", "u");
 const NON_LETTER_SPACE_PATTERN = new RegExp("[^\\p{L}\\s]", "gu");
 const CONTROL_CHAR_PATTERN = new RegExp("[\\u0000-\\u001F\\u007F]+", "g");
 const OUTER_PUNCTUATION_PATTERN = new RegExp("^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$", "gu");
+const CYRILLIC_PATTERN = /\p{Script=Cyrillic}/u;
 
 export function sanitizeVisitorDisplayName(rawInput) {
   if (typeof rawInput !== "string") {
     return "";
   }
-  const withoutControls = rawInput.replace(CONTROL_CHAR_PATTERN, " ");
+  const withoutControls = rawInput.normalize("NFC").replace(CONTROL_CHAR_PATTERN, " ");
   const collapsed = withoutControls.trim().replace(/\s+/g, " ");
   const trimmedEdges = collapsed.replace(OUTER_PUNCTUATION_PATTERN, "").trim();
   return trimmedEdges.slice(0, VISITOR_MAX_LENGTH);
@@ -121,10 +53,28 @@ export function normalizeVisitorLookupKey(rawInput) {
     return "";
   }
   return rawInput
+    .normalize("NFC")
     .toLocaleLowerCase("uk")
     .replace(NON_LETTER_SPACE_PATTERN, " ")
     .trim()
     .replace(/\s+/g, " ");
+}
+
+function foldLookupKey(token) {
+  if (!CYRILLIC_PATTERN.test(token)) {
+    return token;
+  }
+  return token
+    .replace(/[iиыї]/g, "і")
+    .replace(/[ёєэ]/g, "е");
+}
+
+const ALIAS_TO_PROFILE_ID = new Map();
+
+for (const profile of Object.values(FRIEND_PROFILES)) {
+  for (const alias of profile.aliases) {
+    ALIAS_TO_PROFILE_ID.set(foldLookupKey(alias), profile.id);
+  }
 }
 
 export function hasValidVisitorLetters(rawInput) {
@@ -141,13 +91,13 @@ export function resolveVisitorProfile(rawInput) {
     return null;
   }
 
-  const normalizedKey = normalizeVisitorLookupKey(sanitizedName);
-  const directMatchId = ALIAS_TO_PROFILE_ID.get(normalizedKey);
-  const firstToken = normalizedKey.split(" ")[0] || "";
-  const matchedId = directMatchId || ALIAS_TO_PROFILE_ID.get(firstToken) || null;
+  const matchedToken = normalizeVisitorLookupKey(sanitizedName)
+    .split(" ")
+    .map(foldLookupKey)
+    .find((token) => ALIAS_TO_PROFILE_ID.has(token));
+  const matched = FRIEND_PROFILES[ALIAS_TO_PROFILE_ID.get(matchedToken)];
 
-  if (matchedId && FRIEND_PROFILES[matchedId]) {
-    const matched = FRIEND_PROFILES[matchedId];
+  if (matched) {
     return {
       id: matched.id,
       displayName: matched.displayName,
