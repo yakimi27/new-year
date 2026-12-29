@@ -4,12 +4,14 @@ import {
   EVENTS,
   FINALE_CONFIG,
   FRAME_CONFIG,
+  HEART_CONFIG,
   TREE_DETAIL_MODES,
   UI_COPY_UK
 } from "./config.js";
 import { EntryParallax3D } from "./entry-3d.js";
 import { GiftsUiController } from "./gifts-ui.js";
 import { AsciiGridRenderer } from "./grid-renderer.js";
+import { HeartFinale3D } from "./heart-3d.js";
 import { IntroSequence } from "./intro-sequence.js";
 import { SantaHead3D } from "./santa-3d.js";
 import { SantaSpeechUiController } from "./santa-ui.js";
@@ -31,6 +33,7 @@ const appState = {
   isEntryOpen: true,
   isScrollLocked: true,
   isFinaleUnlocked: false,
+  isHeartUnlocked: false,
   isSceneActive: false,
   detailMode: ACTIVE_TREE_DETAIL_MODE,
   rafId: 0,
@@ -43,7 +46,8 @@ const appState = {
   tree3D: null,
   giftsUi: null,
   santa3D: null,
-  santaUi: null
+  santaUi: null,
+  heart3D: null
 };
 
 const visitorListeners = new Set();
@@ -91,6 +95,10 @@ export function getSanta3D() {
 
 export function getSantaUi() {
   return appState.santaUi;
+}
+
+export function getHeart3D() {
+  return appState.heart3D;
 }
 
 export function getTreeDetailMode() {
@@ -160,6 +168,9 @@ function renderSceneFrame() {
     if (appState.santa3D) {
       appState.santa3D.render(renderer);
     }
+    if (appState.heart3D) {
+      appState.heart3D.render(renderer);
+    }
     if (appState.giftsUi) {
       appState.giftsUi.render(renderer);
       appState.giftsUi.syncHotspots();
@@ -196,12 +207,22 @@ function stepAnimationFrame(timestamp) {
   const finaleProgress = appState.scrollController
     ? appState.scrollController.getFinaleProgress()
     : 0;
+  const heartProgress = appState.scrollController
+    ? appState.scrollController.getHeartProgress()
+    : 0;
   const treeFadeAlpha =
     1 -
     computeSmoothFade(
       FINALE_CONFIG.TREE_FADE_START,
       FINALE_CONFIG.TREE_FADE_END,
       finaleProgress
+    );
+  const santaFadeAlpha =
+    1 -
+    computeSmoothFade(
+      HEART_CONFIG.SANTA_FADE_START,
+      HEART_CONFIG.SANTA_FADE_END,
+      heartProgress
     );
 
   if (appState.introSequence) {
@@ -218,12 +239,17 @@ function stepAnimationFrame(timestamp) {
     appState.giftsUi.update(dt);
   }
   if (appState.santaUi) {
-    appState.santaUi.setFinaleProgress(finaleProgress);
+    appState.santaUi.setFinaleProgress(finaleProgress, heartProgress);
     appState.santaUi.update(dt);
   }
   if (appState.santa3D) {
     appState.santa3D.setFinaleProgress(finaleProgress);
+    appState.santa3D.setFadeFactor(santaFadeAlpha);
     appState.santa3D.update(dt);
+  }
+  if (appState.heart3D) {
+    appState.heart3D.setHeartProgress(heartProgress);
+    appState.heart3D.update(dt);
   }
   if (appState.snowfall) {
     appState.snowfall.update(dt);
@@ -350,12 +376,75 @@ function bindMotionAndVisibilityWatchers() {
       if (appState.santaUi) {
         appState.santaUi.setReducedMotion(reduced);
       }
+      if (appState.heart3D) {
+        appState.heart3D.setReducedMotion(reduced);
+      }
     };
     syncMotionPreference();
     if (typeof motionQuery.addEventListener === "function") {
       motionQuery.addEventListener("change", syncMotionPreference);
     }
   }
+}
+
+function bindHeartInteraction(canvasEl) {
+  if (!canvasEl) {
+    return;
+  }
+
+  const isPointOnHeart = (clientX, clientY) => {
+    const renderer = appState.gridRenderer;
+    const heart = appState.heart3D;
+    if (!renderer || !heart || !heart.isInteractive()) {
+      return false;
+    }
+    const direct = renderer.clientToGrid(clientX, clientY);
+    if (direct.hitId === HEART_CONFIG.HIT_ID) {
+      return true;
+    }
+    const b = heart.getBounds();
+    if (!b.visible) {
+      return false;
+    }
+    const padCols = 4;
+    const padRows = 3;
+    return (
+      direct.col >= b.minCol - padCols &&
+      direct.col <= b.maxCol + padCols &&
+      direct.row >= b.minRow - padRows &&
+      direct.row <= b.maxRow + padRows
+    );
+  };
+
+  canvasEl.addEventListener(
+    "pointermove",
+    (event) => {
+      if (event.pointerType === "touch" || !appState.heart3D) {
+        return;
+      }
+      const hit = isPointOnHeart(event.clientX, event.clientY);
+      appState.heart3D.setHovered(hit);
+      canvasEl.classList.toggle("has-heart-hover", hit);
+    },
+    { passive: true }
+  );
+
+  canvasEl.addEventListener("pointerleave", () => {
+    if (appState.heart3D) {
+      appState.heart3D.setHovered(false);
+    }
+    canvasEl.classList.remove("has-heart-hover");
+  });
+
+  canvasEl.addEventListener("click", (event) => {
+    if (!appState.heart3D || !appState.heart3D.isInteractive()) {
+      return;
+    }
+    if (isPointOnHeart(event.clientX, event.clientY)) {
+      appState.heart3D.advanceShape();
+      renderSceneFrame();
+    }
+  });
 }
 
 function initAsciiEngine() {
@@ -397,6 +486,7 @@ function initAsciiEngine() {
     santa3D,
     requestRender: renderSceneFrame
   });
+  const heart3D = new HeartFinale3D();
 
   appState.entryParallax = entryParallax;
   appState.scrollController = scrollController;
@@ -407,6 +497,9 @@ function initAsciiEngine() {
   appState.giftsUi = giftsUi;
   appState.santa3D = santa3D;
   appState.santaUi = santaUi;
+  appState.heart3D = heart3D;
+
+  bindHeartInteraction(canvasEl);
 
   window.addEventListener(EVENTS.WISH_MODAL_CLOSED, () => {
     if (
@@ -420,6 +513,17 @@ function initAsciiEngine() {
         appState.scrollController.unlockFinale();
       }
       window.dispatchEvent(new CustomEvent(EVENTS.FINALE_UNLOCKED));
+      renderSceneFrame();
+    }
+  });
+
+  window.addEventListener(EVENTS.SANTA_SPEECH_DONE, () => {
+    if (!appState.isHeartUnlocked) {
+      appState.isHeartUnlocked = true;
+      if (appState.scrollController) {
+        appState.scrollController.unlockHeartFinale();
+      }
+      window.dispatchEvent(new CustomEvent(EVENTS.HEART_UNLOCKED));
       renderSceneFrame();
     }
   });
@@ -594,11 +698,15 @@ function initEntryModal() {
       appState.giftsUi.resetOpenedState();
     }
     appState.isFinaleUnlocked = false;
+    appState.isHeartUnlocked = false;
     if (appState.scrollController) {
       appState.scrollController.resetFinale();
     }
     if (appState.santaUi) {
       appState.santaUi.reset();
+    }
+    if (appState.heart3D) {
+      appState.heart3D.reset();
     }
     if (appState.introSequence) {
       appState.introSequence.start(visitorProfile);
