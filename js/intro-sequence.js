@@ -663,16 +663,20 @@ export class IntroSequence {
         (INTRO_CONFIG.BLAST_END - INTRO_CONFIG.MORPH_END);
       const attack = smoothstep(0, 0.18, blastRatio);
       const settle = 1 - smoothstep(0.32, 1, blastRatio) * 0.78;
-      const shimmer = 0.94 + Math.sin(this.ambientTime * 7.5) * 0.06;
+      const shimmer = this.reducedMotion
+        ? 1
+        : 0.94 + Math.sin(this.ambientTime * 7.5) * 0.06;
       targetOpacity = attack * settle * shimmer * 0.92;
       triggerBlastPulse = true;
     } else if (t >= INTRO_CONFIG.BLAST_END) {
-      const breath = 0.16 + (Math.sin(this.ambientTime * 1.9) * 0.5 + 0.5) * 0.07;
+      const breath = this.reducedMotion
+        ? 0.18
+        : 0.16 + (Math.sin(this.ambientTime * 1.9) * 0.5 + 0.5) * 0.07;
       targetOpacity = breath;
     }
 
     if (this.reducedMotion) {
-      targetOpacity *= 0.52;
+      targetOpacity *= 0.42;
     }
     targetOpacity *= visibility;
 
@@ -974,7 +978,7 @@ export class IntroSequence {
     const invCw = metrics.invCw;
     const invCh = metrics.invCh;
 
-    const tickSeed = Math.floor(this.elapsed * (this.reducedMotion ? 14 : 30));
+    const tickSeed = Math.floor(this.elapsed * (this.reducedMotion ? 5 : 30));
     const snapPoint = INTRO_CONFIG.MORPH_SNAP_RATIO;
 
     for (let i = 0; i < mesh.count; i += 1) {
@@ -1080,15 +1084,18 @@ export class IntroSequence {
 
       if (isActivelyMorphing) {
         const noise = hashGridNoise(i & 255, row, tickSeed);
-        const sparkChance =
+        const rawSparkChance =
           morphRatio < snapPoint
             ? (morphRatio / snapPoint) * 0.88
             : Math.max(0, 1 - ((morphRatio - snapPoint) / (1 - snapPoint)) * 2.1);
+        const sparkChance = this.reducedMotion
+          ? rawSparkChance * 0.32
+          : rawSparkChance;
 
         if (noise < sparkChance) {
           const pick = ((noise * 97) | 0) % CHARGE_SPARK_CODES.length;
           const sparkColor =
-            noise < 0.3
+            !this.reducedMotion && noise < 0.3
               ? COLOR_INDEX.FROST_BRIGHT
               : noise < 0.65
                 ? COLOR_INDEX.GOLD_BRIGHT
@@ -1102,14 +1109,13 @@ export class IntroSequence {
 
       let colorIndex = COLOR_INDEX.FROST_PRIMARY;
       if (isGoldSeven) {
-        const shineWave = Math.sin(
-          this.ambientTime * 4.2 + (lx * 5.2 - ly * 4.4)
-        );
-        lum = clamp(
-          lum + shineWave * 0.14 + 0.08 + this.sevenImpactFlash * 0.36,
-          0.08,
-          1
-        );
+        const shineWave = this.reducedMotion
+          ? 0.18
+          : Math.sin(this.ambientTime * 4.2 + (lx * 5.2 - ly * 4.4));
+        const flashBoost = this.reducedMotion
+          ? this.sevenImpactFlash * 0.16
+          : this.sevenImpactFlash * 0.36;
+        lum = clamp(lum + shineWave * 0.14 + 0.08 + flashBoost, 0.08, 1);
 
         if (faceType === 2) {
           colorIndex = getMaterialColorIndex(
@@ -1240,7 +1246,7 @@ export class IntroSequence {
     const envelope =
       (1 - smoothstep(0.76, 1.12, blastRatio)) *
       visibility *
-      (this.reducedMotion ? 0.68 : 1);
+      (this.reducedMotion ? 0.42 : 1);
     if (envelope <= 0.04) {
       return;
     }
@@ -1248,7 +1254,7 @@ export class IntroSequence {
     const glyphRamp = this.reducedMotion ? REDUCED_WAVE_CODES : WAVE_DENSITY_CODES;
     const rampMaxIdx = glyphRamp.length - 1;
     const outerLimit = primaryRadius + bandWidth;
-    const phaseTime = this.elapsed * 6.4;
+    const phaseTime = this.elapsed * (this.reducedMotion ? 1.8 : 6.4);
 
     for (let row = 0; row < rows; row += 1) {
       const dy = (row - originY) * aspectY;
@@ -1301,9 +1307,15 @@ export class IntroSequence {
 
         let colorIndex = COLOR_INDEX.SNOW_MID;
         if (intensity > 0.82) {
-          colorIndex = COLOR_INDEX.FROST_BRIGHT;
+          colorIndex = this.reducedMotion
+            ? COLOR_INDEX.GOLD_BRIGHT
+            : COLOR_INDEX.FROST_BRIGHT;
         } else if (intensity > 0.64) {
-          colorIndex = shimmer > 0.42 ? COLOR_INDEX.GOLD_BRIGHT : COLOR_INDEX.FROST_BRIGHT;
+          colorIndex = this.reducedMotion
+            ? COLOR_INDEX.ICE_SILVER
+            : shimmer > 0.42
+              ? COLOR_INDEX.GOLD_BRIGHT
+              : COLOR_INDEX.FROST_BRIGHT;
         } else if (intensity > 0.45) {
           colorIndex = shimmer > 0.5 ? COLOR_INDEX.ICE_SILVER : COLOR_INDEX.CANDLE_AMBER;
         } else if (intensity > 0.25) {
@@ -1478,7 +1490,9 @@ export class IntroSequence {
 
     const singleLine = cols >= INTRO_CONFIG.SINGLE_LINE_GREETING_MIN_COLS;
     const effectiveBannerBottom = useCompactEmblem ? 4 : bannerBottomRow;
-    const bottomReserved = rows - 4;
+    const safeBottomRows = Math.min(6, renderer.safeBottomRows || 0);
+    const bottomReserved = Math.max(effectiveBannerBottom + 6, rows - 4 - safeBottomRows);
+    const availRows = Math.max(6, bottomReserved - effectiveBannerBottom);
     const availableCenter = (effectiveBannerBottom + bottomReserved) * 0.5;
 
     const divider = this.selectDividerRule(cols);
@@ -1488,22 +1502,27 @@ export class IntroSequence {
     if (singleLine) {
       const textLen = UI_COPY_UK.BLAST_GREETING_FULL.length;
       const maxFitScale = (cols * 0.8) / textLen;
-      const baseScale = clamp(Math.min(maxFitScale, 4.6), 1.35, 4.6);
+      const maxScaleByHeight = availRows / (this.personalLine ? 6.2 : 4.6);
+      const baseScale = clamp(
+        Math.min(maxFitScale, maxScaleByHeight, 4.6),
+        1.15,
+        4.6
+      );
       const pulseScale =
-        revealProgress < 1
+        revealProgress < 1 && !this.reducedMotion
           ? baseScale * lerp(0.94, 1.03, easeOutCubic(revealProgress))
           : baseScale;
 
+      const ruleOffset = clamp(baseScale * 0.98, 2.2, 4.6);
       const centerRow = clamp(
-        availableCenter - 0.5,
-        effectiveBannerBottom + 3.6,
-        rows - 7.5
+        availableCenter - (this.personalLine ? 0.6 : 0.2),
+        effectiveBannerBottom + ruleOffset + 0.6,
+        bottomReserved - (this.personalLine ? 3.6 : 2.2)
       );
-      const ruleOffset = clamp(baseScale * 1.05, 3.0, 4.6);
       const topRuleRow = Math.round(centerRow - ruleOffset);
-      const sublineRow = centerRow + ruleOffset * 0.92;
+      const sublineRow = centerRow + Math.max(2.1, ruleOffset * 0.88);
       const bottomRuleRow = Math.round(
-        this.personalLine ? sublineRow + 2.6 : centerRow + ruleOffset
+        this.personalLine ? sublineRow + 2.2 : centerRow + ruleOffset
       );
 
       if (
@@ -1531,11 +1550,18 @@ export class IntroSequence {
         alpha
       );
 
-      if (this.personalLine && revealProgress > 0.52 && sublineRow < rows - 4) {
+      if (
+        this.personalLine &&
+        revealProgress > 0.52 &&
+        sublineRow < bottomReserved - 0.6
+      ) {
         const subAlpha = smoothstep(0.52, 0.95, revealProgress) * visibility;
         const subScale = clamp(
-          (cols * 0.65) / Math.max(18, this.personalLine.length),
-          1.05,
+          Math.min(
+            (cols * 0.65) / Math.max(18, this.personalLine.length),
+            baseScale * 0.52
+          ),
+          0.95,
           1.85
         );
         renderer.queueCenteredBannerLine(
@@ -1547,7 +1573,11 @@ export class IntroSequence {
         );
       }
 
-      if (revealProgress > 0.45 && visibility > 0.35 && bottomRuleRow < rows - 3) {
+      if (
+        revealProgress > 0.45 &&
+        visibility > 0.35 &&
+        bottomRuleRow < bottomReserved + 0.5
+      ) {
         renderer.writeCenteredText(
           bottomRuleRow,
           divider,
@@ -1563,20 +1593,26 @@ export class IntroSequence {
       UI_COPY_UK.BLAST_GREETING_LINE_2.length
     );
     const maxMobileScale = (cols * 0.82) / longestLineLen;
-    const mobileScale = clamp(Math.min(maxMobileScale, 3.5), 1.35, 3.5);
-    const lineGap = clamp(mobileScale * 1.18, 2.2, 4.2);
+    const maxMobileScaleByHeight = availRows / (this.personalLine ? 7.6 : 5.8);
+    const mobileScale = clamp(
+      Math.min(maxMobileScale, maxMobileScaleByHeight, 3.5),
+      1.15,
+      3.5
+    );
+    const lineGap = clamp(mobileScale * 1.15, 1.9, 4.1);
+    const ruleGap = clamp(mobileScale * 0.92, 2.0, 3.7);
 
     const blockMidRow = clamp(
-      availableCenter - 0.6,
-      effectiveBannerBottom + 4.8,
-      rows - 8.5
+      availableCenter - (this.personalLine ? 0.8 : 0.2),
+      effectiveBannerBottom + lineGap * 0.5 + ruleGap + 0.5,
+      bottomReserved - (this.personalLine ? lineGap * 0.5 + 3.8 : lineGap * 0.5 + 2.0)
     );
     const line1Row = blockMidRow - lineGap * 0.5;
     const line2Row = blockMidRow + lineGap * 0.5;
-    const topRuleRow = Math.round(line1Row - clamp(mobileScale * 0.95, 2.6, 3.8));
-    const sublineRow = line2Row + clamp(mobileScale * 0.95, 2.6, 3.8);
+    const topRuleRow = Math.round(line1Row - ruleGap);
+    const sublineRow = line2Row + ruleGap;
     const bottomRuleRow = Math.round(
-      this.personalLine ? sublineRow + 2.4 : line2Row + 3.0
+      this.personalLine ? sublineRow + 2.2 : line2Row + 2.8
     );
 
     if (
@@ -1616,7 +1652,11 @@ export class IntroSequence {
       alpha
     );
 
-    if (this.personalLine && revealProgress > 0.55 && sublineRow < rows - 3.5) {
+    if (
+      this.personalLine &&
+      revealProgress > 0.55 &&
+      sublineRow < bottomReserved - 0.5
+    ) {
       const subAlpha = smoothstep(0.55, 0.96, revealProgress) * visibility;
       const subScale = clamp(
         (cols * 0.78) / Math.max(16, this.personalLine.length),
@@ -1632,7 +1672,11 @@ export class IntroSequence {
       );
     }
 
-    if (revealProgress > 0.45 && visibility > 0.35 && bottomRuleRow < rows - 3) {
+    if (
+      revealProgress > 0.45 &&
+      visibility > 0.35 &&
+      bottomRuleRow < bottomReserved + 0.5
+    ) {
       renderer.writeCenteredText(
         bottomRuleRow,
         divider,
@@ -1652,7 +1696,8 @@ export class IntroSequence {
       return;
     }
 
-    const row = renderer.rows - 2.4;
+    const safeBottomRows = Math.min(6, renderer.safeBottomRows || 0);
+    const row = Math.max(4, renderer.rows - 2.4 - safeBottomRows);
     const isWide = renderer.cols >= 52;
     const beat = this.reducedMotion ? 1 : Math.sin(this.ambientTime * 3.1);
 

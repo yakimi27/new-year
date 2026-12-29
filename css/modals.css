@@ -4,17 +4,20 @@
   z-index: 40;
   display: flex;
   align-items: center;
+  align-items: safe center;
   justify-content: center;
   min-height: 100vh;
   min-height: 100dvh;
   padding:
-    max(1rem, env(safe-area-inset-top))
-    max(0.875rem, env(safe-area-inset-right))
-    max(1rem, env(safe-area-inset-bottom))
-    max(0.875rem, env(safe-area-inset-left));
+    max(0.875rem, env(safe-area-inset-top))
+    max(0.75rem, env(safe-area-inset-right))
+    max(0.875rem, env(safe-area-inset-bottom))
+    max(0.75rem, env(safe-area-inset-left));
   background-color: var(--bg-void);
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   opacity: 1;
   transition: opacity 0.26s ease;
 }
@@ -298,13 +301,13 @@
 .ascii-input {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 2.3rem;
+  min-height: 2.35rem;
   background: transparent;
   border: 0;
   outline: none;
   color: var(--fg-primary);
   font-family: var(--font-mono);
-  font-size: 0.975rem;
+  font-size: 1rem;
   caret-color: var(--fg-gold);
 }
 
@@ -350,28 +353,33 @@
 .ascii-button-3d {
   flex-direction: column;
   gap: 0.05rem;
+  max-width: 100%;
   padding: 0.35rem 0.95rem 0.4rem;
   background-color: #000000;
   border-color: #2c4232;
   line-height: 1.15;
+  overflow: hidden;
 }
 
 .ascii-btn-top {
   font-size: 0.72rem;
   color: #46664f;
   letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .ascii-btn-face {
   font-size: 0.88rem;
   color: var(--fg-gold);
   letter-spacing: 0.05em;
+  white-space: nowrap;
 }
 
 .ascii-btn-base {
   font-size: 0.72rem;
   color: #354f3c;
   letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .ascii-button:hover,
@@ -494,31 +502,206 @@
   }
 
   .entry-shadow-frame {
-    inset: 0.35rem -0.35rem -0.35rem 0.35rem;
+    inset: 0.28rem -0.28rem -0.28rem 0.28rem;
   }
 
   .ascii-window-inner {
-    padding: 0.75rem 0.85rem;
+    padding: 0.7rem 0.78rem;
   }
 
   .entry-emblem-wrap {
-    height: 6.6rem;
+    height: 6.2rem;
   }
 
   .entry-emblem-canvas {
-    height: 106px;
+    height: 100px;
+  }
+
+  .ascii-ornament {
+    font-size: 0.72rem;
+    letter-spacing: 0.015em;
   }
 
   .ascii-title {
-    font-size: 1.075rem;
+    font-size: 1.05rem;
   }
 
   .ascii-subtitle {
-    font-size: 0.8375rem;
+    font-size: 0.825rem;
+  }
+
+  .ascii-wish-body {
+    font-size: 0.875rem;
+    line-height: 1.55;
+    margin-bottom: 0.7rem;
   }
 
   .ascii-button {
     width: 100%;
+  }
+
+  .ascii-button-3d {
+    padding: 0.35rem 0.55rem 0.4rem;
+  }
+
+  .ascii-btn-face {
+    font-size: 0.8125rem;
+    letter-spacing: 0.03em;
+  }
+
+  .ascii-btn-top,
+  .ascii-btn-base {
+    font-size: 0.68rem;
+    letter-spacing: 0.01em;
+  }
+}
+
+@media (max-width: 374px) {
+  .ascii-modal-backdrop {
+    padding:
+      max(0.625rem, env(safe-area-inset-top))
+      max(0.5rem, env(safe-area-inset-right))
+      max(0.625rem, env(safe-area-inset-bottom))
+      max(0.5rem, env(safe-area-inset-left));
+  }
+
+  .entry-shadow-frame {
+    inset: 0.2rem -0.2rem -0.2rem 0.2rem;
+  }
+
+  .ascii-body-row-3d {
+    grid-template-columns: 1ch minmax(0, 1fr) 1ch;
+  }
+
+  .ascii-side-rail-3d {
+    width: 1ch;
+  }
+
+  .ascii-window-inner {
+    padding: 0.625rem 0.55rem;
+  }
+
+  .ascii-ornament {
+    font-size: 0.64rem;
+    letter-spacing: 0;
+  }
+
+  .ascii-wish-art {
+    font-size: 0.68rem;
+  }
+
+  .ascii-btn-face {
+    font-size: 0.74rem;
+    letter-spacing: 0.015em;
+  }
+
+  .ascii-btn-top,
+  .ascii-btn-base {
+    font-size: 0.63rem;
+    letter-spacing: 0;
+  }
+}
+
+@media (max-height: 520px) {
+  .ascii-modal-backdrop {
+    align-items: flex-start;
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .entry-ambient-layer {
+    display: none;
+  }
+
+  .entry-emblem-wrap {
+    height: 4.25rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .entry-emblem-canvas {
+    max-width: 210px;
+    height: 68px;
+  }
+
+  .ascii-window-inner {
+    padding: 0.48rem 0.85rem;
+  }
+
+  .ascii-ornament {
+    margin-bottom: 0.25rem;
+    font-size: 0.74rem;
+  }
+
+  .ascii-title {
+    font-size: 1rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .ascii-subtitle {
+    font-size: 0.8rem;
+    line-height: 1.35;
+  }
+
+  .ascii-form {
+    gap: 0.45rem;
+  }
+
+  .ascii-input {
+    min-height: 2.1rem;
+  }
+
+  .ascii-button {
+    min-height: 2.45rem;
+  }
+
+  .ascii-wish-art-wrap {
+    margin-bottom: 0.25rem;
+  }
+
+  .ascii-wish-art {
+    font-size: 0.66rem;
+    line-height: 1.12;
+  }
+
+  .ascii-wish-headline {
+    font-size: 0.875rem;
+    margin-top: 0.2rem;
+  }
+
+  .ascii-wish-body {
+    font-size: 0.84rem;
+    line-height: 1.45;
+    margin-bottom: 0.5rem;
+  }
+
+  .ascii-wish-meta {
+    margin-bottom: 0.5rem;
+  }
+
+  .santa-bubble-layer {
+    padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+  }
+
+  .santa-bubble-inner {
+    padding: 0.45rem 0.9rem;
+  }
+
+  .santa-speaker-tag {
+    margin-bottom: 0.2rem;
+  }
+
+  .santa-speech-text {
+    min-height: 2.4em;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    margin-bottom: 0.3rem;
+  }
+}
+
+@media (max-height: 410px) {
+  .entry-emblem-wrap,
+  .ascii-hint {
+    display: none;
   }
 }
 
@@ -529,6 +712,10 @@
   .ascii-button,
   .santa-bubble-layer {
     transition: none;
+  }
+
+  .ascii-button:active {
+    transform: none;
   }
 }
 

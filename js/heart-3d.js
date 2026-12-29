@@ -555,22 +555,28 @@ export class HeartFinale3D {
       return;
     }
     const ratio = clamp(this.burstAge / HEART_CONFIG.BURST_DURATION_SEC, 0, 1);
-    const ringCount = 28;
-    const minDim = Math.min(renderer.cols * renderer.cellWidthDevice, renderer.rows * renderer.cellHeightDevice);
-    const maxRadius = minDim * 0.28;
+    const ringCount = this.reducedMotion ? 14 : 28;
+    const minDim = Math.min(
+      renderer.cols * renderer.cellWidthDevice,
+      renderer.rows * renderer.cellHeightDevice
+    );
+    const maxRadius = minDim * (this.reducedMotion ? 0.16 : 0.28);
     const r = minDim * 0.04 + maxRadius * Math.pow(ratio, 0.65);
     const zOut = HEART_CONFIG.Z_HEART_BASE + 16;
 
     for (let i = 0; i < ringCount; i += 1) {
-      const angle = (i / ringCount) * TWO_PI + ratio * 1.8;
-      const wobble = 1 + Math.sin(i * 3.0 + this.elapsed * 8.0) * 0.14;
+      const angle =
+        (i / ringCount) * TWO_PI + ratio * (this.reducedMotion ? 0.6 : 1.8);
+      const wobble = this.reducedMotion
+        ? 1
+        : 1 + Math.sin(i * 3.0 + this.elapsed * 8.0) * 0.14;
       const xPx = centerPxX + Math.cos(angle) * r * wobble;
       const yPx = centerPxY + Math.sin(angle) * r * wobble * 0.85;
       const col = (xPx * invCw) | 0;
       const row = (yPx * invCh) | 0;
       const glyph = BURST_GLYPHS[(i + Math.floor(ratio * 4)) % BURST_GLYPHS.length];
       const color =
-        ratio < 0.4
+        !this.reducedMotion && ratio < 0.4
           ? COLOR_INDEX.FROST_BRIGHT
           : i % 3 === 0
             ? COLOR_INDEX.CRANBERRY
@@ -716,9 +722,10 @@ export class HeartFinale3D {
       const hintColor = this.hovered
         ? COLOR_INDEX.GOLD_BRIGHT
         : COLOR_INDEX.FROST_PRIMARY;
+      const safeBottomRows = Math.min(6, renderer.safeBottomRows || 0);
       renderer.queueCenteredBannerLine(
         label,
-        rows - 2.3,
+        Math.max(4, rows - 2.3 - safeBottomRows),
         hintColor,
         scale,
         hintAlpha
