@@ -22,14 +22,14 @@ Polish mobile phone usability across portrait and landscape orientations, verify
 
 ## Implementation Checklist
 
-- [ ] **Smartphone Layout & Viewport Hardening**:
+- [x] **Smartphone Layout & Viewport Hardening**:
   - Test and tune grid sizing across `320x568`, `375x667`, `390x844`, `412x915` (portrait) and `844x390` (landscape).
   - Ensure iOS Safari / Android Chrome dynamic address bars (`100dvh`), safe-area insets (`env(safe-area-inset-bottom)`), and virtual keyboard appearance on `#entry-modal` never clip buttons, gifts, or `"Вітаю з новим роком!"`.
   - Prevent accidental pull-to-refresh or horizontal rubber-banding (`overscroll-behavior-y: none; touch-action: pan-y` on the scroll stage).
-- [ ] **Adaptive Performance & Reduced Motion**:
+- [x] **Adaptive Performance & Reduced Motion**:
   - Add lightweight rolling frame-time monitor in `js/main.js`: if sustained frame delta exceeds `24ms` on older budget phones, automatically scale background snowflake count down by `35%` while keeping tree rotation and interactivity crisp.
   - Honor `(prefers-reduced-motion: reduce)` by toning down rapid shockwave flashes and slowing axial tree rotation while preserving full scroll assembly and clickable gifts.
-- [ ] **End-to-End Verification Audit**:
+- [x] **End-to-End Verification Audit**:
   - Run `.agents/skills/build-new-year/scripts/verify-clean.ps1` and confirm:
     - Zero comments in every `.html`, `.css`, and `.js` file.
     - Zero external URLs, frameworks, images, SVGs, or emojis.
