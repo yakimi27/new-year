@@ -26,6 +26,14 @@ function lerp(start, end, t) {
   return start + (end - start) * t;
 }
 
+function smoothstep(edge0, edge1, x) {
+  if (edge1 <= edge0) {
+    return x < edge0 ? 0 : 1;
+  }
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
 function wrapCoordinate(value, limit) {
   if (limit <= 0) {
     return 0;
@@ -42,6 +50,8 @@ export class AsciiSnowfall {
     this.cols = 0;
     this.rows = 0;
     this.reducedMotion = false;
+    this.elapsedSinceStart = 0;
+    this.hasStarted = false;
     this.onSnowflakeCheckCollision =
       typeof collisionHandler === "function" ? collisionHandler : null;
 
@@ -64,6 +74,25 @@ export class AsciiSnowfall {
 
   setReducedMotion(enabled) {
     this.reducedMotion = Boolean(enabled);
+  }
+
+  beginGradualStart() {
+    this.elapsedSinceStart = 0;
+    this.hasStarted = true;
+    const total = Math.max(1, this.activeCount);
+    const skySpan = Math.max(28, this.rows * 1.95);
+
+    for (let i = 0; i < this.activeCount; i += 1) {
+      const rank = i / total;
+      this.seedFlakeAttributes(i);
+      if (rank < 0.1) {
+        this.y[i] = -0.8 - rank * 32 - Math.random() * 2.8;
+      } else {
+        const delayedRank = (rank - 0.1) / 0.9;
+        this.y[i] =
+          -4.5 - Math.pow(delayedRank, 1.32) * skySpan - Math.random() * 7.5;
+      }
+    }
   }
 
   syncGridSize(cols, rows) {
@@ -91,29 +120,30 @@ export class AsciiSnowfall {
 
       for (let i = 0; i < preserveCount; i += 1) {
         this.x[i] = wrapCoordinate(this.x[i] * scaleX, cols);
-        this.y[i] = clamp(this.y[i] * scaleY, -4, rows - 0.01);
+        this.y[i] = clamp(this.y[i] * scaleY, -rows * 2.5, rows - 0.01);
       }
 
       for (let i = preserveCount; i < desiredActive; i += 1) {
-        this.seedFlake(i, true);
+        this.seedFlakeAttributes(i);
+        this.y[i] = -1.5 - Math.random() * Math.max(12, rows * 0.9);
       }
       return;
     }
 
+    const skySpan = Math.max(28, rows * 1.95);
     for (let i = 0; i < desiredActive; i += 1) {
-      this.seedFlake(i, true);
+      const rank = i / Math.max(1, desiredActive);
+      this.seedFlakeAttributes(i);
+      this.y[i] = -1.2 - Math.pow(rank, 1.3) * skySpan - Math.random() * 5;
     }
   }
 
-  seedFlake(index, scatterFullHeight) {
+  seedFlakeAttributes(index) {
     const depth = Math.random();
     const depthCurved = depth * depth * 0.35 + depth * 0.65;
 
     this.depth[index] = depth;
     this.x[index] = Math.random() * Math.max(1, this.cols);
-    this.y[index] = scatterFullHeight
-      ? lerp(-this.rows * 0.18, this.rows * 0.98, Math.random())
-      : -0.5 - Math.random() * 4.5;
 
     this.vy[index] = lerp(
       SNOW_CONFIG.MIN_FALL_SPEED,
@@ -152,7 +182,8 @@ export class AsciiSnowfall {
   }
 
   respawnFlakeAtTop(index) {
-    this.seedFlake(index, false);
+    this.seedFlakeAttributes(index);
+    this.y[index] = -0.6 - Math.random() * 5.5;
   }
 
   computeRenderedColumn(index) {
@@ -167,10 +198,15 @@ export class AsciiSnowfall {
       return;
     }
 
+    this.elapsedSinceStart += dt;
+    const openingRamp = 0.56 + 0.44 * smoothstep(0, 4.2, this.elapsedSinceStart);
+
     const cols = this.cols;
     const rows = this.rows;
     const count = this.activeCount;
-    const speedScale = this.reducedMotion ? SNOW_CONFIG.REDUCED_MOTION_SPEED_SCALE : 1;
+    const speedScale =
+      (this.reducedMotion ? SNOW_CONFIG.REDUCED_MOTION_SPEED_SCALE : 1) *
+      openingRamp;
     const stepDt = dt * speedScale;
     const baseWind = SNOW_CONFIG.BASE_WIND_COLS_PER_SEC;
     const checkCollision = this.onSnowflakeCheckCollision;
@@ -190,7 +226,7 @@ export class AsciiSnowfall {
         cols
       );
 
-      if (checkCollision !== null) {
+      if (checkCollision !== null && nextY >= 0) {
         const col = this.computeRenderedColumn(i);
         const prevRow = Math.floor(prevY);
         const currRow = Math.floor(nextY);
