@@ -75,13 +75,13 @@ export const UI_COPY_UK = Object.freeze({
   WISH_META_PROGRESS_SUFFIX: " ~",
   WISH_META_ALL_OPENED: "* ~ Усі подарунки під ялинкою відкрито! ~ *",
   SANTA_SPEECH_TEXT:
-    "Щасливого нового року! Я, тобто Артем, щиро і від душі бажаю тобі тільки найкращого!",
+    "Щасливого нового року! Я щиро і від душі бажаю тобі тільки найкращого!",
   FINALE_SCROLL_CUE_WIDE: "* ~ [ v ГОРТАЙ ВНИЗ ДО СЮРПРИЗУ v ] ~ *",
   FINALE_SCROLL_CUE_COMPACT: "[ v ГОРТАЙ ДО СЮРПРИЗУ v ]",
-  HEART_SCROLL_CUE: "* ~ [ v ГОРТАЙ ВОСТАННЄ v ] ~ *",
+  HEART_SCROLL_CUE: "* ~ [ v хммм v ] ~ *",
   HEART_TAP_HINT: "* ~ [ Натисни на серце ] ~ *",
   HEART_TAP_HINT_COMPACT: "[ Натисни на серце ]",
-  SANTA_SPEAKER_TAG: "~ * [ ДІД МОРОЗ (АРТЕМ) ] * ~"
+  SANTA_SPEAKER_TAG: "~ * [ АРТЕМ ] * ~"
 });
 
 export const VISITOR_MAX_LENGTH = 40;
