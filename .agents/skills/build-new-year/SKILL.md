@@ -19,6 +19,7 @@ Follow this workflow step by step whenever implementing or updating the ASCII Ne
    - [tasks/04-rotating-tree-and-scroll-assembly/task.md](../../../tasks/04-rotating-tree-and-scroll-assembly/task.md)
    - [tasks/05-interactive-gifts-and-wishes/task.md](../../../tasks/05-interactive-gifts-and-wishes/task.md)
    - [tasks/06-mobile-optimization-and-qa/task.md](../../../tasks/06-mobile-optimization-and-qa/task.md)
+   - [tasks/07-santa-finale-and-speech-bubble/task.md](../../../tasks/07-santa-finale-and-speech-bubble/task.md)
 
 ## Phase 2: Strict Implementation Rules
 
