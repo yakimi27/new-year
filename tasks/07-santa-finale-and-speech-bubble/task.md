@@ -28,29 +28,29 @@ After the visitor opens all interactive gifts beneath the Christmas tree and clo
 
 ## Implementation Checklist
 
-- [ ] Add finale constants, palette material ramps, and Ukrainian copy in `js/config.js`:
+- [x] Add finale constants, palette material ramps, and Ukrainian copy in `js/config.js`:
   - Add `EVENTS.FINALE_UNLOCKED` and `FINALE_CONFIG` (scroll track expansion heights, tree fade range, head emerge range, speech trigger threshold, head yaw/pitch limits, pupil offset limits, and typewriter timing).
   - Add `UI_COPY_UK.SANTA_SPEECH_TEXT` with the exact phrase `"Щасливого нового року! Я, тобто Артем, щиро і від душі бажаю тобі тільки найкращого!"`, `UI_COPY_UK.FINALE_SCROLL_CUE`, and `UI_COPY_UK.SANTA_REPLAY_LABEL`.
   - Add warm, non-purple material shade ramps for Santa's skin, muted cranberry hat, frost-white beard/fur trim, and rosy cheeks.
-- [ ] Extend scroll gating and phase remapping in `js/scroll-controller.js` and `css/base.css`:
+- [x] Extend scroll gating and phase remapping in `js/scroll-controller.js` and `css/base.css`:
   - Keep `#scroll-track` at `450dvh` (`treeProgress` in `[0.0, 1.0]`) until all gifts have been opened and the final wish modal closes.
   - On unlock, apply `.has-finale` (`680dvh`), call `refreshMetrics()`, and preserve current `scrollY` so the tree does not jump visually.
   - Compute derived `treeProgress` (`0..450dvh`) and `finaleProgress` (`450..680dvh`) cleanly so scrolling back up reverses the transition and restores the tree and gifts.
-- [ ] Add organic tree fade-away and gift hotspot gating in `js/tree-3d.js` and `js/gifts-ui.js`:
+- [x] Add organic tree fade-away and gift hotspot gating in `js/tree-3d.js` and `js/gifts-ui.js`:
   - Add `setFadeFactor(alpha)` on `AsciiTree3D` to dim luminance and dissolve cells deterministically into `#000000` across `finaleProgress` `0.00–0.35`, skipping rendering once `alpha <= 0.02`.
   - Add `hasOpenedAllGifts()` on `GiftsUiController`, show the Ukrainian finale scroll cue after the last wish modal closes, and hide/disable gift hotspots whenever `finaleProgress > 0.05`.
-- [ ] Create `js/santa-3d.js` (strictly comment-free!) implementing `SantaHead3D`:
+- [x] Create `js/santa-3d.js` (strictly comment-free!) implementing `SantaHead3D`:
   - Build a parametric 3D ASCII head mesh rendered onto `AsciiGridRenderer` with Phong shading: face ovoid, drooped cranberry hat with fur brim and pom-pom, bushy eyebrows, nose, rosy cheeks, layered mustache and beard, eye sockets with movable pupils, and an articulated lower lip / mouth cavity.
   - Drive emergence from darkness (`finaleProgress` `0.30–0.75`) by scaling lighting intensity and slightly advancing depth toward the camera.
   - Smoothly damp head `yaw`/`pitch` toward normalized cursor coordinates `(targetX, targetY)` and shift pupils further so Santa visibly looks at the cursor (with gentle idle gaze on touch/mobile).
   - Animate `mouthOpen` (`0.0–1.0`) smoothly from the speech controller while text is being spoken.
-- [ ] Create `js/santa-ui.js`, update `index.html`, and style `#santa-bubble` in `css/modals.css`:
+- [x] Create `js/santa-ui.js`, update `index.html`, and style `#santa-bubble` in `css/modals.css`:
   - Reuse the 3D ASCII parallax frame (`.ascii-window-3d`, bevel roof/floor, double `|+===+|` / `||` rails, ambient layers, and `EntryParallax3D`) with a pure-ASCII pointer tail aimed toward Santa's mouth.
   - Keep `#santa-bubble` non-blocking outside the bubble box so cursor tracking continues across the whole viewport.
   - Implement safe `textContent` typewriter playback starting at `finaleProgress >= 0.70`, driving `mouthOpen` wider on Ukrainian vowels (`а, о, у, е, є, и, і, ї, я, ю`) and closing briefly on spaces/punctuation and on completion.
   - Add a subtle ASCII `[ ПОВТОРИТИ ]` button once speech completes to replay the message and lip animation.
   - Ensure responsive layout: desktop side/below placement without obscuring Santa's face, and compact mobile portrait (`< 600px`) layout above `env(safe-area-inset-bottom)`.
-- [ ] Wire finale orchestration and accessibility guards in `js/main.js`:
+- [x] Wire finale orchestration and accessibility guards in `js/main.js`:
   - Listen for `EVENTS.WISH_MODAL_CLOSED` when `giftsUi.hasOpenedAllGifts()` to unlock the finale scroll track once.
   - Forward pointer coordinates to `santa3D`, call `setReducedMotion()` on `santa3D` and `santaUi`, and keep full-page `verify-clean.ps1` compliance.
 
