@@ -22,77 +22,112 @@
 
   <div
     id="entry-modal"
-    class="ascii-modal-backdrop"
+    class="ascii-modal-backdrop ascii-entry-perspective"
     role="dialog"
     aria-modal="true"
     aria-labelledby="entry-modal-title"
     aria-describedby="entry-modal-desc"
   >
-    <div class="ascii-window">
-      <div class="ascii-edge-row" aria-hidden="true">
-        <span>+</span><span class="ascii-edge-fill">================================================================================</span><span>+</span>
-      </div>
+    <div id="entry-parallax-rig" class="entry-parallax-rig">
+      <pre id="entry-ambient-back" class="entry-ambient-layer entry-ambient-back" aria-hidden="true">  .       *             .                  .             *       .
+       .        +                 .                +        .
+  *                  .                        .                  *
 
-      <div class="ascii-body-row">
-        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
-        <div class="ascii-window-inner">
-          <pre class="ascii-mini-tree" aria-hidden="true">   .  *  .
-    ./|\.
-   ./*|*\.
-  * ~ | ~ *</pre>
-          <p class="ascii-ornament" aria-hidden="true">.~ * ~ [ 2026 -&gt; 2027 ] ~ * ~.</p>
-          <h1 id="entry-modal-title" class="ascii-title">Хто завітав на свято?</h1>
-          <p id="entry-modal-desc" class="ascii-subtitle">
-            Введи своє ім'я, щоб відкрити новорічне ASCII-привітання.
-          </p>
+
+  .        :                                            :        .
+       *             .                        .             *</pre>
+
+      <div id="entry-shadow-frame" class="entry-shadow-frame" aria-hidden="true">
+        <div class="ascii-edge-row ascii-edge-shadow">
+          <span>.+</span><span class="ascii-edge-fill">================================================================================</span><span>+.</span>
         </div>
-        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
-      </div>
-
-      <div class="ascii-edge-row ascii-edge-muted" aria-hidden="true">
-        <span>+</span><span class="ascii-edge-fill">--------------------------------------------------------------------------------</span><span>+</span>
-      </div>
-
-      <div class="ascii-body-row">
-        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
-        <div class="ascii-window-inner">
-          <form id="entry-form" class="ascii-form" novalidate>
-            <label for="visitor-name-input" class="ascii-label">* Твоє ім'я:</label>
-            <div id="entry-input-shell" class="ascii-input-shell">
-              <span class="ascii-input-sprig" aria-hidden="true">*~[</span>
-              <input
-                id="visitor-name-input"
-                name="visitorName"
-                type="text"
-                class="ascii-input"
-                placeholder="Наприклад: Влад, Ксюша..."
-                maxlength="40"
-                autocomplete="given-name"
-                autocapitalize="words"
-                spellcheck="false"
-                enterkeyhint="go"
-                required
-                aria-describedby="entry-error"
-              >
-              <span class="ascii-input-sprig" aria-hidden="true">]~*</span>
-            </div>
-
-            <p id="entry-error" class="ascii-error" role="alert" hidden></p>
-
-            <div class="ascii-actions">
-              <button id="entry-submit-btn" type="submit" class="ascii-button">
-                [ ПРОДОВЖИТИ ]
-              </button>
-            </div>
-            <p class="ascii-hint">Натисни Enter або кнопку вище</p>
-          </form>
+        <div class="entry-shadow-mid"></div>
+        <div class="ascii-edge-row ascii-edge-shadow">
+          <span>'+</span><span class="ascii-edge-fill">================================================================================</span><span>+'</span>
         </div>
-        <div class="ascii-side-rail" aria-hidden="true">|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|<br>|</div>
       </div>
 
-      <div class="ascii-edge-row" aria-hidden="true">
-        <span>+</span><span class="ascii-edge-fill">================================================================================</span><span>+</span>
+      <div id="entry-card-3d" class="ascii-window ascii-window-3d">
+        <div class="ascii-bevel-roof" aria-hidden="true">
+          <span>/.</span><span class="ascii-edge-fill">________________________________________________________________________________</span><span>.\</span>
+        </div>
+        <div class="ascii-edge-row" aria-hidden="true">
+          <span>|+</span><span class="ascii-edge-fill">================================================================================</span><span>+|</span>
+        </div>
+
+        <div class="ascii-body-row ascii-body-row-3d">
+          <div class="ascii-side-rail ascii-side-rail-3d" aria-hidden="true">||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||</div>
+          <div class="ascii-window-inner entry-depth-header">
+            <div id="entry-emblem-wrap" class="entry-emblem-wrap" aria-hidden="true">
+              <canvas id="entry-emblem-canvas" class="entry-emblem-canvas"></canvas>
+            </div>
+            <p id="entry-ornament-tag" class="ascii-ornament entry-floating-tag" aria-hidden="true">
+              .~ * ~ // [ 2026 -&gt; 2027 ] \\ ~ * ~.
+            </p>
+            <h1 id="entry-modal-title" class="ascii-title entry-floating-title">Хто завітав на свято?</h1>
+            <p id="entry-modal-desc" class="ascii-subtitle">
+              Введи своє ім'я, щоб відкрити новорічне ASCII-привітання.
+            </p>
+          </div>
+          <div class="ascii-side-rail ascii-side-rail-3d" aria-hidden="true">||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||</div>
+        </div>
+
+        <div class="ascii-edge-row ascii-edge-muted" aria-hidden="true">
+          <span>|+</span><span class="ascii-edge-fill">--------------------------------------------------------------------------------</span><span>+|</span>
+        </div>
+
+        <div class="ascii-body-row ascii-body-row-3d">
+          <div class="ascii-side-rail ascii-side-rail-3d" aria-hidden="true">||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||</div>
+          <div class="ascii-window-inner entry-depth-form">
+            <form id="entry-form" class="ascii-form" novalidate>
+              <label for="visitor-name-input" class="ascii-label">* Твоє ім'я:</label>
+              <div id="entry-input-shell" class="ascii-input-shell ascii-input-shell-3d">
+                <span class="ascii-input-sprig" aria-hidden="true">*~[</span>
+                <input
+                  id="visitor-name-input"
+                  name="visitorName"
+                  type="text"
+                  class="ascii-input"
+                  placeholder="Наприклад: Влад, Ксюша..."
+                  maxlength="40"
+                  autocomplete="given-name"
+                  autocapitalize="words"
+                  spellcheck="false"
+                  enterkeyhint="go"
+                  required
+                  aria-describedby="entry-error"
+                >
+                <span class="ascii-input-sprig" aria-hidden="true">]~*</span>
+              </div>
+
+              <p id="entry-error" class="ascii-error" role="alert" hidden></p>
+
+              <div class="ascii-actions entry-floating-cta">
+                <button id="entry-submit-btn" type="submit" class="ascii-button ascii-button-3d">
+                  <span class="ascii-btn-top" aria-hidden="true">.__---------------------__.</span>
+                  <span class="ascii-btn-face">[   П Р О Д О В Ж И Т И   ]</span>
+                  <span class="ascii-btn-base" aria-hidden="true">\=========================/</span>
+                </button>
+              </div>
+              <p class="ascii-hint">Натисни Enter або кнопку вище</p>
+            </form>
+          </div>
+          <div class="ascii-side-rail ascii-side-rail-3d" aria-hidden="true">||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||<br>||</div>
+        </div>
+
+        <div class="ascii-edge-row" aria-hidden="true">
+          <span>|+</span><span class="ascii-edge-fill">================================================================================</span><span>+|</span>
+        </div>
+        <div class="ascii-bevel-floor" aria-hidden="true">
+          <span>\+</span><span class="ascii-edge-fill">================================================================================</span><span>+/</span>
+        </div>
       </div>
+
+      <pre id="entry-ambient-front" class="entry-ambient-layer entry-ambient-front" aria-hidden="true">      *~.                                                    .~*
+
+
+                                                                  
+      '~*                                                    *~'</pre>
     </div>
   </div>
 
