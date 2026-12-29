@@ -5,6 +5,7 @@ import {
   FINALE_CONFIG,
   FRAME_CONFIG,
   HEART_CONFIG,
+  INTRO_CONFIG,
   TREE_DETAIL_MODES,
   UI_COPY_UK
 } from "./config.js";
@@ -447,6 +448,64 @@ function bindHeartInteraction(canvasEl) {
   });
 }
 
+function bindSevenInteraction(canvasEl) {
+  if (!canvasEl) {
+    return;
+  }
+
+  const probeSevenHit = (clientX, clientY) => {
+    const renderer = appState.gridRenderer;
+    const intro = appState.introSequence;
+    if (!renderer || !intro || !intro.isSevenInteractive()) {
+      return { hit: false, offsetX: 0 };
+    }
+    const direct = renderer.clientToGrid(clientX, clientY);
+    const b = intro.getSevenBounds();
+    const centerCol = (b.minCol + b.maxCol) * 0.5;
+    const halfSpan = Math.max(1, (b.maxCol - b.minCol) * 0.5);
+    const offsetX = Math.max(-1, Math.min(1, (direct.col - centerCol) / halfSpan));
+
+    if (direct.hitId === INTRO_CONFIG.SEVEN_HIT_ID) {
+      return { hit: true, offsetX };
+    }
+    const padCols = 2;
+    const padRows = 2;
+    const inBox =
+      direct.col >= b.minCol - padCols &&
+      direct.col <= b.maxCol + padCols &&
+      direct.row >= b.minRow - padRows &&
+      direct.row <= b.maxRow + padRows;
+    return { hit: inBox, offsetX };
+  };
+
+  canvasEl.addEventListener(
+    "pointermove",
+    (event) => {
+      if (event.pointerType === "touch" || !appState.introSequence) {
+        return;
+      }
+      const { hit } = probeSevenHit(event.clientX, event.clientY);
+      canvasEl.classList.toggle("has-seven-hover", hit);
+    },
+    { passive: true }
+  );
+
+  canvasEl.addEventListener("pointerleave", () => {
+    canvasEl.classList.remove("has-seven-hover");
+  });
+
+  canvasEl.addEventListener("click", (event) => {
+    if (!appState.introSequence || !appState.introSequence.isSevenInteractive()) {
+      return;
+    }
+    const { hit, offsetX } = probeSevenHit(event.clientX, event.clientY);
+    if (hit) {
+      appState.introSequence.punchSeven(offsetX);
+      renderSceneFrame();
+    }
+  });
+}
+
 function initAsciiEngine() {
   const canvasEl = document.getElementById(DOM_IDS.ASCII_STAGE);
   const hotspotsEl = document.getElementById(DOM_IDS.GIFT_HOTSPOTS);
@@ -499,6 +558,7 @@ function initAsciiEngine() {
   appState.santaUi = santaUi;
   appState.heart3D = heart3D;
 
+  bindSevenInteraction(canvasEl);
   bindHeartInteraction(canvasEl);
 
   window.addEventListener(EVENTS.WISH_MODAL_CLOSED, () => {

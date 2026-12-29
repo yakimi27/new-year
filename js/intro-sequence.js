@@ -327,6 +327,24 @@ export class IntroSequence {
     this.lastAuraOpacity = -1;
     this.auraRunningClass = false;
     this.auraBlastTriggered = false;
+
+    this.sevenClickCount = 0;
+    this.sevenPunchZ = 0;
+    this.sevenPunchVelZ = 0;
+    this.sevenPunchPitch = 0;
+    this.sevenPunchVelPitch = 0;
+    this.sevenPunchYaw = 0;
+    this.sevenPunchVelYaw = 0;
+    this.sevenSpinAngle = 0;
+    this.sevenSpinVelocity = 0;
+    this.sevenImpactFlash = 0;
+    this.sevenBounds = {
+      visible: false,
+      minCol: 0,
+      maxCol: 0,
+      minRow: 0,
+      maxRow: 0
+    };
   }
 
   start(visitorProfile) {
@@ -350,7 +368,56 @@ export class IntroSequence {
     this.smoothPointerY = this.targetPointerY;
     this.hasLockedBlastOrigin = false;
     this.auraBlastTriggered = false;
+    this.sevenClickCount = 0;
+    this.sevenPunchZ = 0;
+    this.sevenPunchVelZ = 0;
+    this.sevenPunchPitch = 0;
+    this.sevenPunchVelPitch = 0;
+    this.sevenPunchYaw = 0;
+    this.sevenPunchVelYaw = 0;
+    this.sevenSpinAngle = 0;
+    this.sevenSpinVelocity = 0;
+    this.sevenImpactFlash = 0;
+    this.sevenBounds.visible = false;
     this.applyAuraState(0, false, false);
+  }
+
+  isSevenInteractive() {
+    if (!this.isActive || this.elapsed < INTRO_CONFIG.MORPH_END) {
+      return false;
+    }
+    return this.computeVisibilityFactor() > 0.25 && this.sevenBounds.visible;
+  }
+
+  getSevenBounds() {
+    return this.sevenBounds;
+  }
+
+  punchSeven(hitOffsetX = 0) {
+    if (!this.isSevenInteractive()) {
+      return false;
+    }
+
+    this.sevenClickCount += 1;
+    const isSpinHit = this.sevenClickCount >= INTRO_CONFIG.SEVEN_SPIN_CLICK;
+    const sideDir = hitOffsetX < -0.18 ? -1 : 1;
+
+    if (isSpinHit) {
+      this.sevenClickCount = 0;
+      this.sevenPunchVelZ -= 6.4;
+      this.sevenPunchVelPitch -= 3.2;
+      this.sevenPunchVelYaw += sideDir * 3.0;
+      this.sevenSpinVelocity += sideDir * (this.reducedMotion ? 9.5 : 24.0);
+      this.sevenImpactFlash = 1.0;
+      return true;
+    }
+
+    const escalation = 1 + (this.sevenClickCount - 1) * 0.16;
+    this.sevenPunchVelZ -= 4.2 * escalation;
+    this.sevenPunchVelPitch -= 2.4 * escalation;
+    this.sevenPunchVelYaw += sideDir * 2.1 * escalation;
+    this.sevenImpactFlash = Math.min(1, 0.52 + this.sevenClickCount * 0.1);
+    return true;
   }
 
   setPointerPosition(normalizedX, normalizedY) {
@@ -437,7 +504,69 @@ export class IntroSequence {
       }
     }
 
+    this.updateSevenPhysics(dt);
     this.syncPerimeterAura();
+  }
+
+  updateSevenPhysics(dt) {
+    const stiffnessZ = 155;
+    const dampingZ = 14;
+    this.sevenPunchVelZ +=
+      (-stiffnessZ * this.sevenPunchZ - dampingZ * this.sevenPunchVelZ) * dt;
+    this.sevenPunchZ = clamp(this.sevenPunchZ + this.sevenPunchVelZ * dt, -1.25, 0.45);
+    if (
+      Math.abs(this.sevenPunchZ) < 0.0005 &&
+      Math.abs(this.sevenPunchVelZ) < 0.005
+    ) {
+      this.sevenPunchZ = 0;
+      this.sevenPunchVelZ = 0;
+    }
+
+    const stiffnessRot = 135;
+    const dampingRot = 12;
+    this.sevenPunchVelPitch +=
+      (-stiffnessRot * this.sevenPunchPitch - dampingRot * this.sevenPunchVelPitch) *
+      dt;
+    this.sevenPunchPitch += this.sevenPunchVelPitch * dt;
+    if (
+      Math.abs(this.sevenPunchPitch) < 0.0005 &&
+      Math.abs(this.sevenPunchVelPitch) < 0.005
+    ) {
+      this.sevenPunchPitch = 0;
+      this.sevenPunchVelPitch = 0;
+    }
+
+    this.sevenPunchVelYaw +=
+      (-stiffnessRot * this.sevenPunchYaw - dampingRot * this.sevenPunchVelYaw) *
+      dt;
+    this.sevenPunchYaw += this.sevenPunchVelYaw * dt;
+    if (
+      Math.abs(this.sevenPunchYaw) < 0.0005 &&
+      Math.abs(this.sevenPunchVelYaw) < 0.005
+    ) {
+      this.sevenPunchYaw = 0;
+      this.sevenPunchVelYaw = 0;
+    }
+
+    const spinDecay = Math.exp(-(this.reducedMotion ? 3.2 : 1.95) * dt);
+    this.sevenSpinVelocity *= spinDecay;
+    this.sevenSpinAngle += this.sevenSpinVelocity * dt;
+    if (Math.abs(this.sevenSpinVelocity) < 0.04) {
+      this.sevenSpinVelocity = 0;
+      const twoPi = Math.PI * 2;
+      const nearest = Math.round(this.sevenSpinAngle / twoPi) * twoPi;
+      const remaining = nearest - this.sevenSpinAngle;
+      if (Math.abs(remaining) < 0.004) {
+        this.sevenSpinAngle = 0;
+      } else {
+        const settleLerp = 1 - Math.exp(-9.5 * dt);
+        this.sevenSpinAngle += remaining * settleLerp;
+      }
+    }
+
+    if (this.sevenImpactFlash > 0) {
+      this.sevenImpactFlash = Math.max(0, this.sevenImpactFlash - dt * 3.8);
+    }
   }
 
   computeVisibilityFactor() {
@@ -512,6 +641,7 @@ export class IntroSequence {
   }
 
   render(renderer) {
+    this.sevenBounds.visible = false;
     if (!this.isActive || !renderer) {
       return;
     }
@@ -647,12 +777,16 @@ export class IntroSequence {
         const mx = this.reducedMotion ? 0 : this.smoothPointerX * parallaxWeight;
         const my = this.reducedMotion ? 0 : this.smoothPointerY * parallaxWeight;
 
-        yaw = STATIC_DIGIT_YAW + mx * 0.58;
-        pitch = STATIC_DIGIT_PITCH + my * 0.42;
+        yaw =
+          STATIC_DIGIT_YAW +
+          mx * 0.58 +
+          this.sevenPunchYaw +
+          this.sevenSpinAngle;
+        pitch = STATIC_DIGIT_PITCH + my * 0.42 + this.sevenPunchPitch;
         roll = -mx * 0.09;
         offsetX = mx * 0.16;
         offsetY = -my * 0.13;
-        offsetZ = 0.18 * parallaxWeight;
+        offsetZ = 0.18 * parallaxWeight + this.sevenPunchZ;
 
         if (isMorphing) {
           const settleT =
@@ -688,6 +822,40 @@ export class IntroSequence {
 
     if (isMorphing && !this.reducedMotion) {
       this.renderFourthDigitMorphHalo(renderer, metrics, morphRatio);
+    }
+
+    if (this.sevenImpactFlash > 0.05 && !this.reducedMotion && isPostMorph) {
+      this.renderSevenImpactSparks(renderer, metrics);
+    }
+  }
+
+  renderSevenImpactSparks(renderer, metrics) {
+    const flash = this.sevenImpactFlash;
+    const sparkCount = flash > 0.72 ? 14 : 9;
+    const progress = 1 - flash;
+    const baseRadiusCols = Math.max(4, Math.round(renderer.cols * 0.045));
+    const radius = lerp(baseRadiusCols * 0.55, baseRadiusCols * 1.45, progress);
+    const centerCol = this.sevenBounds.visible
+      ? (this.sevenBounds.minCol + this.sevenBounds.maxCol) * 0.5
+      : metrics.fourthCenterCol;
+    const centerRow = this.sevenBounds.visible
+      ? (this.sevenBounds.minRow + this.sevenBounds.maxRow) * 0.5
+      : metrics.fourthCenterRow;
+    const tickSeed = Math.floor(this.ambientTime * 36);
+
+    for (let i = 0; i < sparkCount; i += 1) {
+      const angle = (i / sparkCount) * Math.PI * 2 + progress * 1.9;
+      const jitter = 0.75 + hashGridNoise(i, tickSeed, 53) * 0.5;
+      const col = Math.round(centerCol + Math.cos(angle) * radius * jitter);
+      const row = Math.round(centerRow + Math.sin(angle) * radius * 0.52 * jitter);
+      const code = i % 3 === 0 ? CODE_STAR : i % 2 === 0 ? CODE_PLUS : 46;
+      const color =
+        i % 3 === 0
+          ? COLOR_INDEX.FROST_BRIGHT
+          : i % 2 === 0
+            ? COLOR_INDEX.GOLD_BRIGHT
+            : COLOR_INDEX.CANDLE_AMBER;
+      renderer.setCell(col, row, code, color, INTRO_CONFIG.Z_SPARKS + 5);
     }
   }
 
@@ -871,7 +1039,11 @@ export class IntroSequence {
         const shineWave = Math.sin(
           this.ambientTime * 4.2 + (lx * 5.2 - ly * 4.4)
         );
-        lum = clamp(lum + shineWave * 0.14 + 0.08, 0.08, 1);
+        lum = clamp(
+          lum + shineWave * 0.14 + 0.08 + this.sevenImpactFlash * 0.36,
+          0.08,
+          1
+        );
 
         if (faceType === 2) {
           colorIndex = getMaterialColorIndex(
@@ -899,6 +1071,30 @@ export class IntroSequence {
       renderer.charBuffer[cellIdx] = RAMP_CODES[rampIdx];
       renderer.colorBuffer[cellIdx] = colorIndex;
       renderer.zBuffer[cellIdx] = zOut;
+
+      if (isGoldSeven && isPostMorph && this.computeVisibilityFactor() > 0.25) {
+        renderer.hitBuffer[cellIdx] = INTRO_CONFIG.SEVEN_HIT_ID;
+        if (!this.sevenBounds.visible) {
+          this.sevenBounds.visible = true;
+          this.sevenBounds.minCol = col;
+          this.sevenBounds.maxCol = col;
+          this.sevenBounds.minRow = row;
+          this.sevenBounds.maxRow = row;
+        } else {
+          if (col < this.sevenBounds.minCol) {
+            this.sevenBounds.minCol = col;
+          }
+          if (col > this.sevenBounds.maxCol) {
+            this.sevenBounds.maxCol = col;
+          }
+          if (row < this.sevenBounds.minRow) {
+            this.sevenBounds.minRow = row;
+          }
+          if (row > this.sevenBounds.maxRow) {
+            this.sevenBounds.maxRow = row;
+          }
+        }
+      }
     }
   }
 

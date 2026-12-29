@@ -624,7 +624,8 @@
   user-select: none;
 }
 
-.ascii-stage.has-heart-hover {
+.ascii-stage.has-heart-hover,
+.ascii-stage.has-seven-hover {
   cursor: pointer;
 }
 

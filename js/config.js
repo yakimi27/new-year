@@ -368,7 +368,9 @@ export const INTRO_CONFIG = Object.freeze({
   Z_ORNAMENT: 56,
   Z_DIGITS: 62,
   Z_SPARKS: 68,
-  Z_SCROLL_CUE: 74
+  Z_SCROLL_CUE: 74,
+  SEVEN_HIT_ID: 10,
+  SEVEN_SPIN_CLICK: 5
 });
 
 export const FRAME_CONFIG = Object.freeze({
